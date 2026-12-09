@@ -315,7 +315,7 @@ def test_index_denies_foreign_databases(notes: tuple[Path, dict[str, Registratio
     foreign = db.with_name("foreign.sqlite3")
     with closing(sqlite3.connect(foreign)) as sql, sql:
         sql.execute("CREATE TABLE run (value)")
-    with pytest.raises(ValueError, match="not an autonomous-eda"):
+    with pytest.raises(ValueError, match="Expected an EDA Flow knowledge database"):
         with connect(foreign, create=True):
             pytest.fail("opened a foreign database")
 

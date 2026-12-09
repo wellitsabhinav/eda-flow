@@ -101,7 +101,7 @@ def test_official_client_reference_conversation(recorded: tuple[Path, Path, Path
     async def conversation() -> None:
         async with local_client(config) as client:
             assert client.protocol_version == "2026-07-28"
-            assert client.server_info is not None and client.server_info.name == "autonomous-eda"
+            assert client.server_info is not None and client.server_info.name == "eda-flow"
             assert client.server_capabilities.tools is not None
             assert client.server_capabilities.resources is None
             tools = (await client.list_tools()).tools
