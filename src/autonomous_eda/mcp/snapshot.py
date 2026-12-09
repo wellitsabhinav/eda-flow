@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import BinaryIO
 
+from .. import gcd_timing
 from ..evidence import Experiment, acceptance, get_experiment
 from ..experiment import lvs_reference_files
 from ..manifest import identifier
@@ -286,6 +287,10 @@ class Snapshot:
                     records.append(json.loads(raw) if raw is not None else {})
             for name in ("manifest.toml", "validate_gds.rb"):
                 self.copy(name)
+            if gcd_timing.selected(
+                manifest["platform"], manifest["design"], manifest.get("clock_period_ns", 0)
+            ):
+                self.copy(gcd_timing.CLOSURE_SDC_PATH)
             if opentitan_aes(manifest["platform"], manifest["design"]):
                 for name in AES_INPUTS:
                     self.copy(name)

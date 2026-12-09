@@ -95,6 +95,44 @@ finish 96cb89b29896595c43b8 dpath.b_reg.out[2]$_DFFE_PP_ -> dpath.a_reg.out[10]$
 
 The [captured diagnosis](../evidence/gcd-walkthrough/diagnosis.txt) links each supported path to its report lines. The high-precision final setup slack comes from `logs/sky130hd/gcd/base/6_report.json`. A printed path table rounds arrival, required time and slack. Use the path traces to see launch and capture latencies and data delay before deciding which experiment to run next. [Timing diagnosis](../TIMING_DIAGNOSIS.md) · [Read-only AI diagnosis](../AI_SUPERVISOR.md#workflow-state-and-recovery)
 
+## Passing post-route timing at 2.60 ns
+
+The original 1.1 ns baseline had −1.204879 ns extracted setup slack. On its
+fixed netlist, an OpenSTA probe with the SPEF omitted still measured −1.034482
+ns. A fresh 1.1 ns implementation at 30% core utilization omitted the explicit
+setup buffer-insertion move. The pinned parallel repair policy skipped
+the requested clone move. The completed trial reached −1.198470 ns setup
+and +0.444317 ns hold.
+
+The separate 2.60 ns target adds 0.25 ns to the baseline's observed 2.304879 ns
+setup-limited period and rounds upward to the next 0.05 ns. Its constraint
+changes the clock period in the pinned source. Both clocks use the same
+period, the source SDC retains its 0.290 ns latency values, and the upstream
+20% I/O formula yields 0.520 ns delays. Use the same RTL and a fresh
+implementation directory.
+
+~~~sh
+eda-flow run configs/gcd-sky130hd-closure.toml experiments/gcd-closure-2p6 \
+  --memory-mib 1200 --max-retries 0 --wall-clock-seconds 600
+eda-flow verify experiments/gcd-closure-2p6 --profile post-route --markdown
+eda-flow report experiments/gcd-closure-2p6 --profile post-route --markdown
+~~~
+
+| Extracted check at Sky130HD typical | Worst slack | Total negative slack | Violations |
+| --- | ---: | ---: | ---: |
+| Setup | +0.036175 ns | 0 ns | 0 |
+| Hold | +0.560990 ns | 0 ns | 0 |
+
+All seven implementation stages completed in 146.69 s of summed stage time.
+OpenRCX and SPEF agreed on 413 nets. Router checks, electrical rules, coverage,
+DRC, LVS, and GDS reopening passed. A Yosys proof compared all top outputs
+and the inputs of 35 matched flip-flops with the original netlist. Checkpoint
+resume and readback reproduced their original records. A copy with an edited
+constraint blocked acceptance. A second fresh build reproduced the routed netlist,
+slack values and all required gate outcomes. The pinned image supplies the typical
+standard-cell Liberty. Additional corners, power-grid integrity, and chip-level
+signoff remain unverified. [Native receipt](../evidence/gcd-postroute-closure.json)
+
 ## Inspect and export the final layout
 
 ~~~sh

@@ -110,3 +110,7 @@ The strict profile replayed a retained controller run and a fresh 46% core-utili
 Routing connectivity, hold, electrical counts, coverage, router DRC, platform DRC, LVS and GDS reopening passed on both runs. Yosys proved output and state-input correspondence across 35 matched flip-flops. The candidate failed strict post-route and ECO acceptance because setup missed the target and regressed against the baseline. A separate copy with one flip-flop data input driven to constant zero produced a native SAT counterexample. Editing the saved proof log or SPEF in separate copies blocked the dependent check. Re-reading the original results reproduced all three decision digests. [Compact native receipt](evidence/gcd-eco-post-route.json)
 
 Reproduce with a fresh run from `configs/gcd-sky130hd.toml` and a second run from a copied manifest with `core_utilization = 46` appended. Use the commands above to evaluate both. Native databases, netlists and logs belong in their experiment directories.
+
+The [separate 2.60 ns GCD characterization](tutorials/GCD_WALKTHROUGH.md#passing-post-route-timing-at-260-ns)
+passed all strict post-route gates. Its changed clock target is a separate
+timing context from the 1.1 ns ECO comparison.

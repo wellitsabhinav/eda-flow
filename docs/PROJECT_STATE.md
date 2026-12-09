@@ -1,5 +1,12 @@
 # Project state
 
+- Sky130HD GCD passed strict post-route acceptance at the separately
+  characterized 2.60 ns target. Extracted setup and hold worst slack were
+  +0.036175 ns and +0.560990 ns, with zero total negative slack. All 15
+  required gates passed. A separate routed logic proof matched 35 flip-flops
+  against the original design. The 1.1 ns repair trial still failed setup at
+  −1.198470 ns. [Commands and evidence](tutorials/GCD_WALKTHROUGH.md#passing-post-route-timing-at-260-ns)
+
 - [EDA Flow #49](https://github.com/wellitsabhinav/eda-flow/issues/49) adds
   strict post-route acceptance and baseline-relative physical ECO verification.
   At the unchanged Sky130HD GCD clock of 1.1 ns, routed equivalence passed across

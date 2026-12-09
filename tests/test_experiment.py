@@ -1,10 +1,14 @@
+import hashlib
 import json
 import sqlite3
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+from autonomous_eda import gcd_timing
+from autonomous_eda.evidence import get_experiment
 from autonomous_eda.experiment import (
     check_inputs,
     initialize,
@@ -13,9 +17,45 @@ from autonomous_eda.experiment import (
     run_stages,
 )
 from autonomous_eda.manifest import ORFSManifest, load_manifest, sha256
-from autonomous_eda.orfs import artifact_hashes, preserve_invalid_artifacts, stage_plan
+from autonomous_eda.mcp.snapshot import Source, load_evidence
+from autonomous_eda.orfs import (
+    artifact_hashes,
+    make_command,
+    preserve_invalid_artifacts,
+    stage_plan,
+)
 
 REFERENCE = Path("configs/gcd-sky130hd.toml")
+CLOSURE = Path("configs/gcd-sky130hd-closure.toml")
+
+
+def test_gcd_closure_uses_only_the_fixed_period_override() -> None:
+    original = load_manifest(REFERENCE)
+    closure = load_manifest(CLOSURE)
+    assert isinstance(original, ORFSManifest) and isinstance(closure, ORFSManifest)
+    assert stage_plan(original) == stage_plan(closure)
+    assert not any(option.startswith("SDC_FILE=") for option in make_command(original, "synth"))
+    assert f"SDC_FILE=/work/{gcd_timing.CLOSURE_SDC_PATH}" in make_command(closure, "synth")
+    reference_sdc = gcd_timing.CLOSURE_SDC.replace(b"set clk_period 2.60", b"set clk_period 1.1")
+    assert hashlib.sha256(reference_sdc).hexdigest() == gcd_timing.UPSTREAM_SDC_SHA256
+    with pytest.raises(ValueError, match="supported upstream reference"):
+        stage_plan(replace(closure, clock_period_ns=2.59))
+
+
+def test_gcd_closure_artifact_invalidates_readback_when_modified(tmp_path: Path) -> None:
+    closure = load_manifest(CLOSURE)
+    assert isinstance(closure, ORFSManifest)
+    root = tmp_path / "run"
+    initialize(root, CLOSURE, closure, 1024)
+    relative = gcd_timing.CLOSURE_SDC_PATH
+    evidence = load_evidence(Source.register(root), tmp_path / "snapshot")
+    assert evidence["provenance"]["input_error"] is None
+    assert evidence["artifacts"][relative]["availability"] == "VERIFIED"
+    assert relative in evidence["constraints"]
+    (root / relative).write_bytes(b"changed")
+    changed = get_experiment(root)
+    assert "closure constraint differs" in changed["provenance"]["input_error"]
+    assert changed["artifacts"][relative]["availability"] == "MODIFIED"
 
 
 def test_route_retry_preserves_and_restores_its_upstream_timing_report(tmp_path: Path) -> None:

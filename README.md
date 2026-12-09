@@ -4,6 +4,8 @@ EDA Flow runs operator-controlled register-transfer level (RTL) to GDSII experim
 
 Sky130HD GCD and Ibex reached final layout at their original clocks and missed setup. OpenTitan AES reached global routing. Milestone 12B verified five native functional scenarios and bounded key/IV status proofs. Full sequential equivalence, production interface timing and final physical acceptance remain blocked at readiness Level 2.
 
+A separate Sky130HD GCD run at 2.60 ns passed extracted setup, hold and all required post-route checks. [Reproduce the passing GCD run](docs/tutorials/GCD_WALKTHROUGH.md#passing-post-route-timing-at-260-ns)
+
 ## Engineering capabilities
 
 | Capability | Status | Evidence and scope |

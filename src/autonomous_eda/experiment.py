@@ -18,6 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from . import gcd_timing
 from .diagnostic_artifacts import supplemental_artifacts
 from .doctor import available_cpus, memory_bytes
 from .manifest import ORFSManifest, fingerprint, integer, load_manifest, sha256
@@ -84,6 +85,8 @@ def initialize(
             raise ValueError("--translated-rtl is supported only for the pinned OpenTitan AES")
         check_translated_rtl(translated_rtl)
     root.mkdir(parents=True, exist_ok=False)
+    if gcd_timing.selected(manifest.platform, manifest.design, manifest.clock_period_ns):
+        gcd_timing.stage(root)
     if translated_rtl is not None:
         stage_bundle(translated_rtl, root)
     shutil.copyfile(manifest_path, root / "manifest.toml")
@@ -152,6 +155,8 @@ def execution_lock(root: Path) -> Iterator[None]:
 
 
 def check_inputs(root: Path, db: sqlite3.Connection, manifest: ORFSManifest) -> int:
+    if gcd_timing.selected(manifest.platform, manifest.design, manifest.clock_period_ns):
+        gcd_timing.check(root)
     if selected(manifest.platform, manifest.design):
         check_bundle(root)
     expected, image, limit = db.execute("SELECT manifest, image, memory_mib FROM run").fetchone()
