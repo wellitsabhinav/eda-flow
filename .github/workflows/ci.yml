@@ -25,7 +25,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -c .github/ci-constraints.txt -e '.[dev]'
+      - run: eda-flow --version
       - run: autonomous-eda --version
+      - run: eda-flow eco verify --help
       - run: python -m autonomous_eda doctor --help
       - run: python -m autonomous_eda plan configs/gcd-sky130hd.toml
       - run: python -m autonomous_eda experiments compare --help

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import shutil
 import subprocess
@@ -55,6 +56,12 @@ SDC_COMMANDS = {
     "set_max_fanout",
 }
 MAX_TEXT = 4 * 1024**2
+REPLAY_METRICS = {
+    "setup_worst_slack_ns": "worst_slack -max",
+    "hold_worst_slack_ns": "worst_slack -min",
+    "setup_tns_ns": "total_negative_slack -max",
+    "hold_tns_ns": "total_negative_slack -min",
+}
 
 
 def variant(evidence: Experiment) -> str:
@@ -189,6 +196,27 @@ def parse_coverage(text: str) -> tuple[dict[str, State], list[str]]:
     return checks, observed
 
 
+def parse_replay(text: str) -> dict[str, bool | float]:
+    replay: dict[str, bool | float] = {}
+    for name in ("routed", *REPLAY_METRICS):
+        values = re.findall(rf"^AEDA_POST_ROUTE {name} (\S+)[ \t]*\r?$", text, re.M)
+        if len(values) != 1:
+            continue
+        raw = values[0]
+        if name == "routed":
+            if raw in {"0", "1"}:
+                replay[name] = raw == "1"
+            continue
+        try:
+            value = float(raw)
+        except ValueError:
+            continue
+        # OpenSTA may use a large finite sentinel when it has no timed paths.
+        if math.isfinite(value) and abs(value) < 1e10:
+            replay[name] = value
+    return replay
+
+
 def run_coverage(
     root: Path,
     work: Path,
@@ -228,8 +256,16 @@ def run_coverage(
             f"read_spef /work/inputs/{spef}",
             'foreach clock [all_clocks] { puts "AEDA_CLOCK [get_name $clock]" }',
             *(f'puts "AEDA_CHECK {name} [check_setup -verbose -{name}]"' for name in CHECKS),
-            'puts "AEDA_COVERAGE_COMPLETE"',
         ]
+        if policy.profile == "post-route":
+            script.extend(
+                ['puts "AEDA_POST_ROUTE routed [design_is_routed]"']
+                + [
+                    f'puts "AEDA_POST_ROUTE {name} [sta::{command}]"'
+                    for name, command in REPLAY_METRICS.items()
+                ]
+            )
+        script.append('puts "AEDA_COVERAGE_COMPLETE"')
         (work / "coverage.tcl").write_text("\n".join(script) + "\n", encoding="utf-8")
         container = f"aeda-{uuid.uuid4().hex}"
         (work / DISPATCH).write_text(container, encoding="ascii")
@@ -302,10 +338,17 @@ def run_coverage(
     }
 
 
-def cleanup_interrupted(work: Path) -> None:
-    marker = work / DISPATCH
-    log = work / "coverage.stdout.log"
-    if not marker.is_file() or receipt_path(log).is_file():
+def cleanup_interrupted(
+    work: Path, *, label: str = "coverage", marker_name: str = DISPATCH
+) -> None:
+    marker = work / marker_name
+    log = work / f"{label}.stdout.log"
+    if (
+        marker.is_symlink()
+        or log.is_symlink()
+        or not marker.is_file()
+        or receipt_path(log).is_file()
+    ):
         return
     docker = shutil.which("docker") if sys.platform == "linux" else None
     if docker is None:

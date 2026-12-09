@@ -53,6 +53,10 @@ def verification_files(variant: str, target: str) -> tuple[str, str]:
     return f"logs/{variant}/6_lvs.log", f"results/{variant}/6_lvs.lvsdb"
 
 
+def lvs_reference_files(variant: str) -> tuple[str, str]:
+    return f"results/{variant}/6_final.cdl", f"objects/{variant}/6_final_concat.cdl"
+
+
 def db_version(db: sqlite3.Connection) -> int:
     version = int(db.execute("PRAGMA user_version").fetchone()[0])
     if version not in {0, 2}:
@@ -660,6 +664,14 @@ def verify(root: Path, *, guard: DispatchGuard | None = None) -> dict[str, Any]:
         relative = f"results/{manifest.platform}/{manifest.design}/base/6_final.gds"
         variant = f"{manifest.platform}/{manifest.design}/base"
         for target in ("drc", "lvs"):
+            input_paths = [relative]
+            files = verification_files(variant, target)
+            if target == "lvs":
+                input_paths.extend(
+                    f"results/{variant}/{name}" for name in ("6_final.v", "6_final.odb")
+                )
+                files += lvs_reference_files(variant)
+            inputs = {path: finish["artifacts"][path] for path in input_paths}
             if guard is not None:
                 guard()
                 previous_status = root / f"verification-{target}.json"
@@ -667,9 +679,9 @@ def verify(root: Path, *, guard: DispatchGuard | None = None) -> dict[str, Any]:
                     record = json.loads(previous_status.read_bytes())
                     if (
                         record.get("exit_code") == 0
-                        and record.get("gds_sha256") == finish["artifacts"][relative]
-                        and set(verification_files(variant, target))
-                        <= record.get("artifacts", {}).keys()
+                        and record.get("finish_attempt") == finish["id"]
+                        and record.get("input_sha256") == inputs
+                        and set(files) <= record.get("artifacts", {}).keys()
                         and all(
                             (root / path).resolve().is_relative_to(root)
                             and (root / path).is_file()
@@ -687,13 +699,14 @@ def verify(root: Path, *, guard: DispatchGuard | None = None) -> dict[str, Any]:
             started = now()
             result: dict[str, Any] = {
                 "gds_sha256": finish["artifacts"][relative],
+                "finish_attempt": finish["id"],
+                "input_sha256": inputs,
                 "exit_code": None,
                 "runtime_seconds": None,
                 "attempt": name,
                 "started_at": started,
             }
             write_verification_status(status, result)
-            files = verification_files(variant, target)
             for path in files:
                 original = root / path
                 if original.is_file():

@@ -195,7 +195,7 @@ async def serve(registry: Registry) -> None:
     logging.getLogger("mcp").setLevel(logging.CRITICAL + 1)
     service = Service(registry)
     server: Server[object] = Server(
-        "autonomous-eda",
+        "eda-flow",
         version=__version__,
         on_list_tools=service.list_tools,
         on_call_tool=service.call_tool,

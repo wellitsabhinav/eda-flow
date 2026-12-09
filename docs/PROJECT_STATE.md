@@ -1,5 +1,15 @@
 # Project state
 
+- [EDA Flow #49](https://github.com/wellitsabhinav/eda-flow/issues/49) adds
+  strict post-route acceptance and baseline-relative physical ECO verification.
+  At the unchanged Sky130HD GCD clock of 1.1 ns, routed equivalence passed across
+  35 matched flip-flops. The 46% utilization candidate failed acceptance after
+  setup worst slack moved from −1.20488 ns to −1.33046 ns and setup total negative
+  slack worsened by 4.74297 ns. Both runs passed extraction, hold, coverage,
+  routed connectivity and the platform decks. A changed flop data input
+  produced a native counterexample. Modified proof and SPEF files blocked
+  readback. [Measured results](VERIFICATION_AND_ACCEPTANCE.md#native-gcd-validation)
+
 - The [README handbook workstream #44](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/44)
   reproduced the seven-stage Sky130HD GCD flow on the Milestone 12 baseline.
   Extracted setup failed at −1.20488 ns. Independent coverage, hold, router,

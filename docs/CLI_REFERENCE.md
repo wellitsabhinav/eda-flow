@@ -1,6 +1,6 @@
 # Controller CLI reference
 
-Run `autonomous-eda COMMAND --help` for current arguments and defaults. The same entry point is available as `python -m autonomous_eda`. Commands use paths relative to the current shell directory unless the relevant guide says a configuration file resolves them differently.
+Run `eda-flow COMMAND --help` for current arguments and defaults. The same entry point is available as `python -m autonomous_eda`. Commands use paths relative to the current shell directory unless the relevant guide says a configuration file resolves them differently.
 
 | Command | Use | Guide |
 | --- | --- | --- |
@@ -15,6 +15,7 @@ Run `autonomous-eda COMMAND --help` for current arguments and defaults. The same
 | `benchmark` | Export and rebuild a benchmark with resource, timing and qualification evidence | [Benchmark reporting](BENCHMARK_REPORTING.md) |
 | `report` | Read run evidence or evaluate an acceptance profile | [Verification and acceptance](VERIFICATION_AND_ACCEPTANCE.md) |
 | `verify` | Run platform decks or evaluate a named verification profile | [Verification and acceptance](VERIFICATION_AND_ACCEPTANCE.md) |
+| `eco` | Verify the routed logic and physical evidence of a candidate ECO against a baseline | [Physical ECO checks](VERIFICATION_AND_ACCEPTANCE.md#physical-eco-checks) |
 | `experiments` | List, import or compare run evidence | [Evidence contract](EVIDENCE_CONTRACT.md) |
 | `artifacts` | Render images and stage bundles, open Studio, or classify tool logs | [Studio 2.0](PHYSICAL_WORKSPACE.md) · [Gallery](EXAMPLE_GALLERY.md#regenerate) |
 | `diagnose` | Read deterministic timing analysis with report citations | [Timing diagnosis](TIMING_DIAGNOSIS.md) |
@@ -29,7 +30,8 @@ Run `autonomous-eda COMMAND --help` for current arguments and defaults. The same
 - `plan`, `run`, `resume` and unprofiled `report` use JSON. The controller returns 0 for completed implementation and 1 when implementation cannot complete successfully.
 - `run` and physical `resume` accept `--wall-clock-seconds` and `--max-artifact-mib`. The controller checks total retained run-file bytes periodically, including failed attempts, and stops dispatch without erasing evidence. The limits apply to that implementation invocation.
 - Implementation dispatch also accepts `--max-tool-processes` for Docker's process and thread limit, and `--max-retries` for additional attempts per implementation stage. A limit of zero retries allows the first attempt and preserves an interrupted checkpoint for later operator review.
-- `verify RUN` invokes the platform decks. Its exit code reflects their outcomes. Use `verify RUN --profile physical --coverage --decks` for the wider physical verification scope.
+- `verify RUN` invokes the platform decks. Use `verify RUN --profile post-route` for the strict routed checkpoint, extraction, STA, electrical, connectivity and deck checks.
+- `eco verify BASELINE CANDIDATE` runs the bounded routed-netlist proof against a frozen baseline. `eco report BASELINE CANDIDATE` rechecks the evidence. Both commands return 1 for failed or blocked acceptance.
 - `readiness aes-contract RUN` reads the pinned AES source and interface inventory. Use
   `--native-output NEW_DIR` for independent pre-route OpenSTA readback.
 - `readiness aes-core DV_BUILD` runs a fresh upstream FuseSoC cipher-core export.

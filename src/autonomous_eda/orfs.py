@@ -106,7 +106,7 @@ def stage_plan(manifest: ORFSManifest, *, legacy: bool = False) -> tuple[Stage, 
     )
 
 
-def preflight() -> str:
+def preflight(*, timeout: int = 30) -> str:
     docker = shutil.which("docker")
     if sys.platform != "linux" or docker is None:
         raise ValueError("the ORFS adapter requires Docker on Linux or WSL2 Ubuntu")
@@ -114,7 +114,7 @@ def preflight() -> str:
         [docker, "image", "inspect", "--format", "{{.Os}}/{{.Architecture}}", IMAGE],
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=timeout,
         check=False,
     )
     if result.returncode:

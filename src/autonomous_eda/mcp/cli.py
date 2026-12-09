@@ -80,7 +80,7 @@ def main(args: argparse.Namespace) -> int:
         return asyncio.run(execute(args))
     except (PackageNotFoundError, ImportError):
         print(
-            'Install the supported MCP extra with: python -m pip install "autonomous-eda[mcp]"',
+            'From the project checkout run: python -m pip install ".[mcp]"',
             file=sys.stderr,
         )
         return 2

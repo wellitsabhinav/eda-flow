@@ -92,7 +92,9 @@ class MiniLM:
             runtime = importlib.import_module("onnxruntime")
             tokenizers = importlib.import_module("tokenizers")
         except ImportError as error:
-            raise ValueError("Install the optional autonomous-eda[knowledge] extra") from error
+            raise ValueError(
+                'From the project checkout run: python -m pip install ".[knowledge]"'
+            ) from error
         options = runtime.SessionOptions()
         options.intra_op_num_threads = 1
         options.inter_op_num_threads = 1

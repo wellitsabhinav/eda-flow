@@ -10,7 +10,7 @@ Use a Linux or WSL2 Ubuntu shell with Docker, Python 3.11 or newer, and a writab
 python -m pip install -e '.[visuals]'
 docker pull --platform linux/amd64 \
   openroad/orfs@sha256:8eff077230b86729f6248b34eeab370e486fa4052d34c60d9067e3e4aa720987
-autonomous-eda doctor
+eda-flow doctor
 ~~~
 
 The [manifest](../../configs/gcd-sky130hd.toml) selects the upstream `designs/sky130hd/gcd/config.mk` at ORFS revision `23341145f0fc92a522de26d5244a4a0013818f97`. That configuration selects the RTL files, platform abstracts and timing constraints. The manifest also records the top module, clock period, two tool threads and a 900-second timeout per stage. Use the separate [RTL quickstart](../../README.md#installation-and-quickstart) to exercise native Yosys and Icarus with an explicit testbench.
@@ -20,7 +20,7 @@ In the recorded walkthrough, Doctor used WSL2 Ubuntu 24.04.5, Python 3.12.3 and 
 ## Plan the implementation
 
 ~~~sh
-autonomous-eda plan configs/gcd-sky130hd.toml
+eda-flow plan configs/gcd-sky130hd.toml
 ~~~
 
 The first object in the captured JSON shows the synthesis outputs that the next stage depends on.
@@ -41,8 +41,8 @@ The first object in the captured JSON shows the synthesis outputs that the next 
 Use a new directory for each experiment. The single `run` invocation dispatches all seven stages in order. Read `attempts` in the run JSON for the exact tool commands, attempt states, exit statuses and hashes. Use `resume` to reuse valid checkpoints or continue from the earliest invalid stage.
 
 ~~~sh
-autonomous-eda run configs/gcd-sky130hd.toml experiments/gcd-walkthrough --memory-mib 1200
-autonomous-eda resume experiments/gcd-walkthrough
+eda-flow run configs/gcd-sky130hd.toml experiments/gcd-walkthrough --memory-mib 1200
+eda-flow resume experiments/gcd-walkthrough
 ~~~
 
 Run `b162fa09cf9442dda08b0b31cb58c728` completed all seven stages in 145.208 s of recorded stage time. The captured `run` and `resume` JSON outputs had identical hashes. [Attempt records and source hashes](../evidence/gcd-walkthrough/receipt.json) · [Full stage plan](../evidence/gcd-walkthrough/plan.json)
@@ -66,9 +66,9 @@ Retain the attempt logs beside the design outputs. Stage diagnostics also use to
 Run coverage in the pinned OpenSTA environment and rerun the independent platform design rule checking (DRC) and layout versus schematic (LVS) decks. A failed physical verdict exits with status 1. Continue with `report` and `diagnose` to inspect the evidence.
 
 ~~~sh
-autonomous-eda verify experiments/gcd-walkthrough --profile physical --coverage --decks --markdown
-autonomous-eda report experiments/gcd-walkthrough --profile physical --markdown
-autonomous-eda diagnose experiments/gcd-walkthrough --check setup
+eda-flow verify experiments/gcd-walkthrough --profile physical --coverage --decks --markdown
+eda-flow report experiments/gcd-walkthrough --profile physical --markdown
+eda-flow diagnose experiments/gcd-walkthrough --check setup
 ~~~
 
 The physical verification command exited 1 and emitted these lines.
@@ -98,8 +98,8 @@ The [captured diagnosis](../evidence/gcd-walkthrough/diagnosis.txt) links each s
 ## Inspect and export the final layout
 
 ~~~sh
-autonomous-eda artifacts render experiments/gcd-walkthrough --layout
-autonomous-eda artifacts gallery experiments/gcd-walkthrough
+eda-flow artifacts render experiments/gcd-walkthrough --layout
+eda-flow artifacts gallery experiments/gcd-walkthrough
 ~~~
 
 <img src="../images/examples/gcd-walkthrough/layout_overview.png" alt="KLayout rendering of the completed Sky130HD GCD layout with color-coded layers and perimeter pins" width="600">
@@ -111,8 +111,8 @@ The renderer generates four KLayout PNGs from the hash-verified final GDSII. Fin
 ## Explore implementation checkpoints
 
 ~~~sh
-autonomous-eda artifacts snapshots experiments/gcd-walkthrough experiments/gcd-snapshots
-autonomous-eda artifacts workspace experiments/gcd-snapshots --run experiments/gcd-walkthrough
+eda-flow artifacts snapshots experiments/gcd-walkthrough experiments/gcd-snapshots
+eda-flow artifacts workspace experiments/gcd-snapshots --run experiments/gcd-walkthrough
 ~~~
 
 Select CTS and enable clock topology, then compare against global routing. The [stage gallery](../PHYSICAL_WORKSPACE.md#measured-gcd-export) publishes the measured GCD snapshots. The [workspace guide](../PHYSICAL_WORKSPACE.md) explains the layout controls, retained log inspection and diagnostic bundle.
@@ -137,8 +137,8 @@ experiments = "manual-runs.toml"
 ~~~
 
 ~~~sh
-autonomous-eda ai --config .local/manual-ai.toml --journal .local/manual-ai.sqlite3 observe --experiment gcd --request-id gcd-manual-observe
-autonomous-eda ai --config .local/manual-ai.toml --journal .local/manual-ai.sqlite3 replay gcd-manual-observe
+eda-flow ai --config .local/manual-ai.toml --journal .local/manual-ai.sqlite3 observe --experiment gcd --request-id gcd-manual-observe
+eda-flow ai --config .local/manual-ai.toml --journal .local/manual-ai.sqlite3 replay gcd-manual-observe
 ~~~
 
 The first two output lines from the recorded observation show that evidence collection completed and the design failed acceptance.

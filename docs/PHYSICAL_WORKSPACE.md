@@ -1,4 +1,4 @@
-# AUTONOMOUS-EDA Studio 2.0
+# EDA Flow Studio 2.0
 
 Studio 2.0 opens retained physical checkpoints in a local browser with stage comparison, object inspection, timing paths, verification and a readout of recorded execution. Rendering uses the pinned ORFS image on Linux or WSL2. Once a bundle exists, the viewer runs with base Python on Windows or Linux. Follow the [GCD walkthrough](tutorials/GCD_WALKTHROUGH.md) for environment setup and run commands.
 
@@ -9,8 +9,8 @@ Studio 2.0 opens retained physical checkpoints in a local browser with stage com
 ## Export and open GCD
 
 ~~~sh
-autonomous-eda artifacts snapshots experiments/gcd-walkthrough experiments/gcd-snapshots
-autonomous-eda artifacts workspace experiments/gcd-snapshots --run experiments/gcd-walkthrough --journal .local/manual-ai.sqlite3
+eda-flow artifacts snapshots experiments/gcd-walkthrough experiments/gcd-snapshots
+eda-flow artifacts workspace experiments/gcd-snapshots --run experiments/gcd-walkthrough --journal .local/manual-ai.sqlite3
 ~~~
 
 Open the loopback URL printed by the second command. Omit the journal argument if you skipped the AI walkthrough. Give each export a fresh destination outside its input root. The command returns 1 if a stage is absent, modified, superseded or fails to render, and saves the outcomes for every selected stage in the bundle. Stop the server with Ctrl+C.
@@ -36,22 +36,22 @@ In **Timing paths**, select a reported setup or hold path, read its endpoint, cl
 For a standalone DEF, select run-relative paths. Supply the technology LEF first and then the matching cell LEFs. An explicit checkpoint receives operator-selected provenance and hashes of the source and LEFs.
 
 ~~~sh
-autonomous-eda artifacts snapshots .local/def-inputs experiments/def-preview --checkpoint finish-def gcd.def --run-id gcd-def --top gcd --lef sky130_fd_sc_hd.tlef --lef sky130_fd_sc_hd_merged.lef
+eda-flow artifacts snapshots .local/def-inputs experiments/def-preview --checkpoint finish-def gcd.def --run-id gcd-def --top gcd --lef sky130_fd_sc_hd.tlef --lef sky130_fd_sc_hd_merged.lef
 ~~~
 
 The [retained Ibex archive](EXAMPLE_GALLERY.md#ibex-at-8-ns) rendered its hash-indexed final GDS. The six OpenDB stages were absent from that archive inventory and are listed as missing. The exporter returned 1 with a usable GDS entry. To build a fresh pinned reference, run the [Ibex manifest](../configs/ibex-sky130hd.toml) and export its stage bundle.
 
 ~~~sh
-autonomous-eda plan configs/ibex-sky130hd.toml
-autonomous-eda run configs/ibex-sky130hd.toml experiments/ibex-workspace
-autonomous-eda artifacts snapshots experiments/ibex-workspace experiments/ibex-snapshots
+eda-flow plan configs/ibex-sky130hd.toml
+eda-flow run configs/ibex-sky130hd.toml experiments/ibex-workspace
+eda-flow artifacts snapshots experiments/ibex-workspace experiments/ibex-snapshots
 ~~~
 
 For the [ICeWall placement example](IO_PAD_RING.md), use the current attempt from **io-latest.json** in both the run ID and checkpoint path. Search for a pad, corner or spacer and inspect its master and connected nets. The retained placement example has four pads, four corners and 156 spacers. Patch 09C full-chip power and signoff are tracked in [issue #24](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/24).
 
 ~~~sh
-autonomous-eda artifacts snapshots experiments/icewall experiments/icewall-snapshots --checkpoint pad-ring io-attempts/ATTEMPT_ID/placement.odb --run-id ATTEMPT_ID --top io_demo
-autonomous-eda artifacts workspace experiments/icewall-snapshots
+eda-flow artifacts snapshots experiments/icewall experiments/icewall-snapshots --checkpoint pad-ring io-attempts/ATTEMPT_ID/placement.odb --run-id ATTEMPT_ID --top io_demo
+eda-flow artifacts workspace experiments/icewall-snapshots
 ~~~
 
 ## Execution console
@@ -65,7 +65,7 @@ The console checks the selected Git checkout, detects host tools on PATH, reads 
 The [original Tcl probe](evidence/physical-snapshots/teardown-probe.tcl) loaded the floorplan checkpoint, then tried to destroy and recreate the chip and block before loading placement. The [original log](evidence/physical-snapshots/openroad-teardown.log) stops with **Signal 11 received** after the floorplan inventory. The local workaround starts one process and one temporary work directory per stage. An unsuccessful process retains its log. A crash regression verifies that any PNG produced by that process is excluded and subsequent checkpoints can still publish.
 
 ~~~sh
-autonomous-eda artifacts triage docs/evidence/physical-snapshots --log floorplan openroad-teardown.log --tool OpenROAD --output experiments/teardown-diagnostic
+eda-flow artifacts triage docs/evidence/physical-snapshots --log floorplan openroad-teardown.log --tool OpenROAD --output experiments/teardown-diagnostic
 ~~~
 
 The bundle includes the **OPENROAD_PROCESS_SIGNAL** code, line 8, the exact message, its log-prefix hash, a bounded hypothesis and a diagnostic command. The classifier also recognizes selected Yosys, OpenSTA, ICeWall, KLayout, Icarus and verification signatures. Unsupported messages keep their cited excerpt and an unclassified code. Multiple matching stages correlate by signature.
@@ -73,7 +73,7 @@ The bundle includes the **OPENROAD_PROCESS_SIGNAL** code, line 8, the exact mess
 Review the proposed correction and use its exact **approval_digest** to record approval for manual execution. Then run the proposed command or repeat the export in a new directory. The diagnostic bundle and approval preserve the observed log and correction independently of acceptance.
 
 ~~~sh
-autonomous-eda artifacts triage-approve experiments/teardown-diagnostic --digest APPROVAL_DIGEST
+eda-flow artifacts triage-approve experiments/teardown-diagnostic --digest APPROVAL_DIGEST
 ~~~
 
 Optional **--local-model** and **--local-endpoint** use a configured loopback Chat Completions model. The model can prioritize existing findings by ID. The classifier rejects unsupported IDs and retains the deterministic findings. See [model gateway](MODEL_GATEWAY.md) for local runtime setup.
@@ -83,13 +83,13 @@ Optional **--local-model** and **--local-endpoint** use a configured loopback Ch
 Prepare an exact plan for one recorded OpenDB checkpoint. The plan binds the diagnostic receipt, full crash-log hash, run, stage, attempt, checkpoint hash, PNG width and fresh output directory. Review the plan before entering its digest. Use `--decision reject` to retain a rejection. A changed input invalidates the approval. Verification rechecks the exact checkpoint and both rendered output hashes.
 
 ~~~sh
-autonomous-eda artifacts correction plan experiments/teardown-diagnostic \
+eda-flow artifacts correction plan experiments/teardown-diagnostic \
   docs/evidence/physical-snapshots experiments/gcd-walkthrough \
   experiments/teardown-review experiments/gcd-corrected-floorplan --stage floorplan --width 750
-autonomous-eda artifacts correction review experiments/teardown-review \
+eda-flow artifacts correction review experiments/teardown-review \
   --digest PLAN_SHA256 --decision approve
-autonomous-eda artifacts correction execute experiments/teardown-review --digest PLAN_SHA256
-autonomous-eda artifacts workspace experiments/gcd-snapshots --run experiments/gcd-walkthrough \
+eda-flow artifacts correction execute experiments/teardown-review --digest PLAN_SHA256
+eda-flow artifacts workspace experiments/gcd-snapshots --run experiments/gcd-walkthrough \
   --correction experiments/teardown-review
 ~~~
 

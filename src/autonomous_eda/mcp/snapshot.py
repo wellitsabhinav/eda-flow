@@ -13,6 +13,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import BinaryIO
 
 from ..evidence import Experiment, acceptance, get_experiment
+from ..experiment import lvs_reference_files
 from ..manifest import identifier
 from ..opentitan_physical import INPUTS as AES_INPUTS
 from ..opentitan_physical import selected as opentitan_aes
@@ -258,6 +259,7 @@ class Snapshot:
     def collect(self, *, include_artifacts: bool = True) -> None:
         self.source.check()
         records: list[object] = []
+        lvs_object = None
         if self.copy("run.sqlite3"):
             self.reject_active_database()
             # Read only the evidence inventory here. The controller interprets
@@ -274,6 +276,8 @@ class Snapshot:
                 manifest = json.loads(manifests[0][0])
                 for key in ("platform", "design"):
                     identifier(manifest[key], key)
+                variant = f"{manifest['platform']}/{manifest['design']}/base"
+                _, lvs_object = lvs_reference_files(variant)
                 for (raw,) in db.execute(
                     "SELECT artifacts FROM attempts LIMIT ?", (MAX_FILES + 1,)
                 ):
@@ -301,9 +305,10 @@ class Snapshot:
                 raise UnsafeEvidence("Invalid evidence inventory")
             for relative in record:
                 parts = relative_parts(relative)
-                if parts[0] not in {"attempts", "logs", "reports", "results"} and relative != (
-                    "gds-validation.log"
-                ):
+                if parts[0] not in {"attempts", "logs", "reports", "results"} and relative not in {
+                    "gds-validation.log",
+                    lvs_object,
+                }:
                     raise UnsafeEvidence("Unrecognized artifact location")
                 if PurePosixPath(relative).suffix.lower() in {".sqlite3", ".dll", ".exe"}:
                     raise UnsafeEvidence("Unrecognized artifact type")

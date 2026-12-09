@@ -18,11 +18,12 @@ from ..evidence import Experiment, verified_artifact
 from ..experiment import now
 from ..manifest import fingerprint, sha256
 from ..mcp.snapshot import Snapshot, Source, collect_evidence, ordinary, relative_parts
-from . import rtl, timing
+from . import postroute, rtl, timing
 from .policy import (
     ALL_GATES,
     OBJECTIVES,
     PHYSICAL,
+    POST_ROUTE_GATES,
     PROFILES,
     RTL,
     Policy,
@@ -62,8 +63,8 @@ def read_json(path: Path) -> dict[str, Any]:
 
 
 @contextmanager
-def writer(root: Path) -> Iterator[None]:
-    folder = root / "verification"
+def writer(root: Path, namespace: str = "verification") -> Iterator[None]:
+    folder = root / namespace
     folder.mkdir(exist_ok=True)
     ordinary(folder, directory=True)
     lock = folder / "dispatch.lock"
@@ -99,12 +100,18 @@ def selection(root: Path) -> dict[str, Any] | None:
     if (
         set(value) != {"schema_version", "profile", "policy_sha256", "attempt", "receipts"}
         or value["schema_version"] != 1
+        or not isinstance(value["profile"], str)
         or value["profile"] not in PROFILES
+        or not isinstance(value["attempt"], str)
         or not re.fullmatch(r"[0-9a-f]{32}", value["attempt"])
+        or not isinstance(value["policy_sha256"], str)
         or not re.fullmatch(r"[0-9a-f]{64}", value["policy_sha256"])
         or not isinstance(value["receipts"], dict)
         or set(value["receipts"]) - {*RTL, "timing_coverage"}
-        or any(not re.fullmatch(r"[0-9a-f]{64}", item) for item in value["receipts"].values())
+        or any(
+            not isinstance(item, str) or not re.fullmatch(r"[0-9a-f]{64}", item)
+            for item in value["receipts"].values()
+        )
     ):
         raise ValueError("invalid verification attempt index")
     return value
@@ -155,8 +162,11 @@ def verify_run(
         }
         # Invalidate old results before a new dispatch. The old attempt stays available.
         atomic(root / LATEST, index)
+        if cancelled():
+            raise KeyboardInterrupt
+        strict = profile == "post-route"
         deck_error = None
-        if decks:
+        if decks or (strict and (root / "run.sqlite3").is_file()):
             from ..experiment import verify
 
             try:
@@ -168,7 +178,7 @@ def verify_run(
             evidence = physical_snapshot(root, snapshot)
             run_id = evidence["run_id"] if evidence else native_identity(root)[0]
             jobs = rtl.selected(policy) if evidence is None else []
-            if coverage and evidence is not None:
+            if (coverage or strict) and evidence is not None:
                 jobs.append("timing_coverage")
             for gate in jobs:
                 if cancelled():
@@ -199,6 +209,8 @@ def verify_run(
         result = report_run(root)
         if deck_error:
             result["dispatch_diagnostics"] = [deck_error]
+            del result["decision_sha256"]
+            result["decision_sha256"] = fingerprint(result)
         return result
 
 
@@ -360,8 +372,11 @@ def read_receipt(
                     work, runs[0], evidence, evidence_root, policy
                 )
                 context, _, _ = timing.inspect_context(evidence_root, evidence, policy)
-                checks, clocks = timing.parse_coverage(log_text(work, runs[0].stdout))
+                log = log_text(work, runs[0].stdout)
+                checks, clocks = timing.parse_coverage(log)
                 context.update(coverage_checks=checks, observed_clocks=clocks)
+                if policy.profile == "post-route" and status in {"PASSED", "FAILED"}:
+                    context["post_route_replay"] = timing.parse_replay(log)
             else:
                 for tool in rtl.TOOLS[name]:
                     path = shutil.which(tool)
@@ -554,6 +569,35 @@ def evaluate(
                 policy,
                 run_id,
             )
+    if policy.profile == "post-route":
+        checks = (
+            postroute.evaluate(evidence_root, evidence, rows["timing_coverage"])
+            if evidence is not None
+            else {}
+        )
+        for name in POST_ROUTE_GATES:
+            observation = checks.get(name) or postroute.Check(
+                "BLOCKED", "No controller route evidence"
+            )
+            rows[name] = gate_row(
+                name,
+                observation.state,
+                observation.diagnostic,
+                policy,
+                run_id,
+                inputs=observation.inputs,
+                evidence_references=list(observation.inputs),
+                measurements=observation.measurements,
+            )
+        if evidence is not None:
+            for name, target in (("platform_drc", "drc"), ("lvs", "lvs")):
+                if rows[name]["status"] in {"PASSED", "FAILED"} and not postroute.deck_is_bound(
+                    evidence, target
+                ):
+                    rows[name].update(
+                        status="BLOCKED",
+                        diagnostic="Deck result is unbound to the current finish inputs",
+                    )
     for name in policy.required:
         if rows[name]["status"] in {"UNKNOWN", "NOT_APPLICABLE"}:
             # Built-in physical requirements cannot be waived by supplying an RTL-only directory.
@@ -570,10 +614,11 @@ def evaluate(
     required = [rows[name]["status"] for name in policy.required]
     objective = verdict([row["status"] for row in objectives])
     impl = implementation(evidence)
+    physical_gates: tuple[str, ...] = (*PHYSICAL, "artifact_integrity")
+    if policy.profile == "post-route":
+        physical_gates += POST_ROUTE_GATES
     physical = (
-        verdict([rows[name]["status"] for name in (*PHYSICAL, "artifact_integrity")])
-        if evidence
-        else "NOT_APPLICABLE"
+        verdict([rows[name]["status"] for name in physical_gates]) if evidence else "NOT_APPLICABLE"
     )
     physical_profile = any(name in PHYSICAL for name in policy.required)
     full = verdict([*required, objective, impl] if physical_profile else [*required, objective])
