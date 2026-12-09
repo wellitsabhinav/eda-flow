@@ -23,4 +23,4 @@ def test_mcp_missing_optional_dependency(
 
     monkeypatch.setattr(mcp_cli, "version", missing)
     assert main(["mcp", "serve", "--config", "unused.toml"]) == 2
-    assert "autonomous-eda[mcp]" in capsys.readouterr().err
+    assert ".[mcp]" in capsys.readouterr().err

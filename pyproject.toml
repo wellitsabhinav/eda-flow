@@ -3,7 +3,7 @@ requires = ["setuptools==84.2.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "autonomous-eda"
+name = "eda-flow"
 version = "0.1.0"
 description = "Reproducible RTL-to-GDSII experiment orchestration"
 readme = "README.md"
@@ -17,6 +17,7 @@ knowledge = ["numpy==2.4.4", "onnxruntime==1.24.4", "tokenizers==0.22.2"]
 visuals = ["matplotlib==3.10.8", "pillow==12.2.0"]
 
 [project.scripts]
+eda-flow = "autonomous_eda.cli:main"
 autonomous-eda = "autonomous_eda.cli:main"
 
 [tool.setuptools.packages.find]

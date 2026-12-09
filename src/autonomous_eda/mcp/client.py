@@ -1,4 +1,4 @@
-"""Official SDK client for the installed local AUTONOMOUS-EDA server."""
+"""Official SDK client for the installed local EDA Flow server."""
 
 import sys
 from pathlib import Path

@@ -1,0 +1,219 @@
+{
+  "baseline": {
+    "decision_sha256": "5a63cbc200b4ec9c95927850bdc94f30840fb921f03f73bedcbbaa3805cca9af",
+    "electrical_violations": {
+      "max_cap": 0,
+      "max_fanout": 0,
+      "max_slew": 0
+    },
+    "extraction": {
+      "openrcx_nets": 482,
+      "spef_nets": 482
+    },
+    "finish_artifacts": {
+      "logs/sky130hd/gcd/base/5_2_route.json": "107801e836eb1ad52d10d695a02b3695c34b0fc34d90d7c5287bb95a8c8b119b",
+      "logs/sky130hd/gcd/base/6_report.json": "c0735a7028ab2b0ff27b0f6a22122c0f12b78fbcb5ece00ed4f499dc11a83c3c",
+      "logs/sky130hd/gcd/base/6_report.log": "b09e6b5bce63d53e4e47c933ab73544d35a5ff358b8474b60802d957bfcfbc2e",
+      "results/sky130hd/gcd/base/5_route.odb": "26d74dfd9c4f78df59d3545be101771a660c3f4a8e5bacefa1a8509b6ebf5818",
+      "results/sky130hd/gcd/base/5_route.sdc": "0c7f9b72610bf1fa58369ff99708816e337b98dfc7f8c44f4007ecd0126e2cbb",
+      "results/sky130hd/gcd/base/6_final.gds": "dbfcbf21f43bac2c97beb869996bc009b78a853a13480bb0d4939e82781e2fda",
+      "results/sky130hd/gcd/base/6_final.odb": "19d15a42a312949cbfcf10fda80fd43238733fb0abecd791c7d460cf4cc1587d",
+      "results/sky130hd/gcd/base/6_final.sdc": "0c7f9b72610bf1fa58369ff99708816e337b98dfc7f8c44f4007ecd0126e2cbb",
+      "results/sky130hd/gcd/base/6_final.spef": "5bf293e3c9a6ac3eddc748d3913df24825810ac808c7ded013540a2a5c9e6281",
+      "results/sky130hd/gcd/base/6_final.v": "5fe44acee42aa0d6221f9195a1657270c9fabf2791dfba0e370da86f9a672cca"
+    },
+    "gates": {
+      "artifact_integrity": "PASSED",
+      "electrical_limits": "PASSED",
+      "extracted_timing_replay": "PASSED",
+      "gds_generation": "PASSED",
+      "gds_reopen": "PASSED",
+      "hold": "PASSED",
+      "lvs": "PASSED",
+      "parasitic_extraction": "PASSED",
+      "platform_drc": "PASSED",
+      "route_connectivity": "PASSED",
+      "routed_checkpoint": "PASSED",
+      "router": "PASSED",
+      "setup": "FAILED",
+      "synthesis": "PASSED",
+      "timing_coverage": "PASSED"
+    },
+    "run_id": "7f902b30b15d466eb12ffdb852c39595",
+    "timing_ns": {
+      "finish": {
+        "hold_tns_ns": 0,
+        "hold_worst_slack_ns": 0.429847,
+        "setup_tns_ns": -54.4492,
+        "setup_worst_slack_ns": -1.20488
+      },
+      "replay": {
+        "hold_tns_ns": 0.0,
+        "hold_worst_slack_ns": 0.42984655940209604,
+        "setup_tns_ns": -54.449172045604854,
+        "setup_worst_slack_ns": -1.2048793415133827
+      }
+    },
+    "verdict": "FAILED"
+  },
+  "candidate": {
+    "core_utilization_percent": 46,
+    "decision_sha256": "262f197ef20152697d5134d7676e496416d477603a85c046b541cee485cb6ad5",
+    "electrical_violations": {
+      "max_cap": 0,
+      "max_fanout": 0,
+      "max_slew": 0
+    },
+    "extraction": {
+      "openrcx_nets": 474,
+      "spef_nets": 474
+    },
+    "finish_artifacts": {
+      "logs/sky130hd/gcd/base/5_2_route.json": "25497c48f1096ae02888c53450ce375dfe93f822af9ecb07eaf2d5e52cc5f9a4",
+      "logs/sky130hd/gcd/base/6_report.json": "5fb67877dfb15096f4f8c6181ed1c3f5783825bcdd7fdcc55b0434f15c238627",
+      "logs/sky130hd/gcd/base/6_report.log": "e3b9160a901a377ecf8acc7d7f1721531e1b14030680083fc79ff419c3334897",
+      "results/sky130hd/gcd/base/5_route.odb": "05208dc4e18be6a296ac1d7e42ce1e141245e9f2cbd6d04a0f00a1a2f3d0fd7b",
+      "results/sky130hd/gcd/base/5_route.sdc": "0c7f9b72610bf1fa58369ff99708816e337b98dfc7f8c44f4007ecd0126e2cbb",
+      "results/sky130hd/gcd/base/6_final.gds": "63b701275048558729f9bc1449dd4913b41851f937e20314044108db0fc71d53",
+      "results/sky130hd/gcd/base/6_final.odb": "83c97fa3dfa585746e260bcae1a3e1993ef5208ec75385d0aeedc0d12133b79a",
+      "results/sky130hd/gcd/base/6_final.sdc": "0c7f9b72610bf1fa58369ff99708816e337b98dfc7f8c44f4007ecd0126e2cbb",
+      "results/sky130hd/gcd/base/6_final.spef": "8ae83b4089f5e3608302965ddcfb52fb0fc37963bdc4d730b26a4fdf9b179770",
+      "results/sky130hd/gcd/base/6_final.v": "aed1a4a325117005c75a1615d7cb1f6b71be5207752af721506238c0bc39b47c"
+    },
+    "gates": {
+      "artifact_integrity": "PASSED",
+      "electrical_limits": "PASSED",
+      "extracted_timing_replay": "PASSED",
+      "gds_generation": "PASSED",
+      "gds_reopen": "PASSED",
+      "hold": "PASSED",
+      "lvs": "PASSED",
+      "parasitic_extraction": "PASSED",
+      "platform_drc": "PASSED",
+      "route_connectivity": "PASSED",
+      "routed_checkpoint": "PASSED",
+      "router": "PASSED",
+      "setup": "FAILED",
+      "synthesis": "PASSED",
+      "timing_coverage": "PASSED"
+    },
+    "implementation": {
+      "cores": 2,
+      "max_retries": 0,
+      "memory_mib": 1200,
+      "stage_wall_seconds": {
+        "cts": 11.026383514000003,
+        "finish": 21.68192320099999,
+        "floorplan": 10.39069732499999,
+        "grt": 24.19611371299999,
+        "place": 19.145652227000014,
+        "route": 62.06416027200001,
+        "synth": 12.241708793
+      }
+    },
+    "run_id": "84f24d3e37064e8bb204ad67136a0dcd",
+    "timing_ns": {
+      "finish": {
+        "hold_tns_ns": 0,
+        "hold_worst_slack_ns": 0.453976,
+        "setup_tns_ns": -59.1921,
+        "setup_worst_slack_ns": -1.33046
+      },
+      "replay": {
+        "hold_tns_ns": 0.0,
+        "hold_worst_slack_ns": 0.4539759807682721,
+        "setup_tns_ns": -59.19214441692695,
+        "setup_worst_slack_ns": -1.3304606681833053
+      }
+    },
+    "verdict": "FAILED"
+  },
+  "eco": {
+    "decision_sha256": "eae0f731c312975b1c93e3d48b8a442af436cc5529c08830eff073566334a847",
+    "gates": {
+      "baseline_evidence": "PASSED",
+      "candidate_post_route": "FAILED",
+      "routed_equivalence": "PASSED",
+      "scope": "PASSED",
+      "timing_regression": "FAILED"
+    },
+    "proof": {
+      "netlists": [
+        {
+          "path": "results/sky130hd/gcd/base/6_final.v",
+          "sha256": "5fe44acee42aa0d6221f9195a1657270c9fabf2791dfba0e370da86f9a672cca"
+        },
+        {
+          "path": "results/sky130hd/gcd/base/6_final.v",
+          "sha256": "aed1a4a325117005c75a1615d7cb1f6b71be5207752af721506238c0bc39b47c"
+        }
+      ],
+      "receipt_sha256": "192b00945504cd2cb34607d23389310396ae48b1170203397846155ac72319d1",
+      "same_named_storage_cells": 35,
+      "solver_and_model_wall_seconds": 3.12214435300001,
+      "stdout_sha256": "8e61f6b519456248e5abfb66e1c51a187b205c201e4eeaa88b0f3e9d5bed2728",
+      "tool": "Yosys 0.68+post"
+    },
+    "timing_delta_ns": {
+      "hold_tns_ns": {
+        "baseline": 0.0,
+        "candidate": 0.0,
+        "delta": 0.0
+      },
+      "hold_worst_slack_ns": {
+        "baseline": 0.42984655940209604,
+        "candidate": 0.4539759807682721,
+        "delta": 0.024129421366176074
+      },
+      "setup_tns_ns": {
+        "baseline": -54.449172045604854,
+        "candidate": -59.19214441692695,
+        "delta": -4.742972371322097
+      },
+      "setup_worst_slack_ns": {
+        "baseline": -1.2048793415133827,
+        "candidate": -1.3304606681833053,
+        "delta": -0.1255813266699226
+      }
+    },
+    "verdict": "FAILED"
+  },
+  "native_negative_controls": {
+    "modified_proof_log": {
+      "diagnostic": "ECO proof artifact digest changed (prove.stdout.log)",
+      "status": "BLOCKED"
+    },
+    "modified_spef": {
+      "extracted_timing_replay": "BLOCKED",
+      "parasitic_extraction": "BLOCKED",
+      "routed_checkpoint": "BLOCKED"
+    },
+    "state_data_pin_control": {
+      "execution_seconds": 3.573789175,
+      "flops": 35,
+      "solver_stdout_sha256": "845f77444ba02e7ed392d61e41196a7a4cbd22a470f2f421f82b49ca0c7708ad",
+      "status": "FAILED"
+    }
+  },
+  "observed_on": "2026-12-09",
+  "replayed_identical_decisions": true,
+  "schema_version": 1,
+  "scope": {
+    "clock_period_ns": 1.1,
+    "corner": "tt_025C_1v80",
+    "design": "gcd",
+    "final_sdc_sha256": "0c7f9b72610bf1fa58369ff99708816e337b98dfc7f8c44f4007ecd0126e2cbb",
+    "image": "openroad/orfs@sha256:8eff077230b86729f6248b34eeab370e486fa4052d34c60d9067e3e4aa720987",
+    "library": "sky130_fd_sc_hd__tt_025C_1v80.lib",
+    "orfs_revision": "23341145f0fc92a522de26d5244a4a0013818f97",
+    "platform": "sky130hd",
+    "rtl_identity": "2596ddacc3fe4f3759b9b30b0ab2834c3c816cc0857d3dc1293ee992253df808",
+    "synthesis_sdc_sha256": "1da6837b5ccc68d322143f103895c0b77ca89fd3f6f74c13e5c97c3b0dafbf16",
+    "top": "gcd"
+  },
+  "unverified": [
+    "additional timing corners",
+    "power-grid integrity and chip-level signoff",
+    "functional ECOs and changed state correspondence"
+  ]
+}

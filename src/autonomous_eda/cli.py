@@ -38,7 +38,9 @@ from .resource_plan import retry as resource_retry
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="autonomous-eda", description=__doc__)
+    parser = argparse.ArgumentParser(
+        prog="eda-flow", description="Operator-controlled RTL-to-GDSII experiments and verification"
+    )
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command")
     doctor = commands.add_parser("doctor", help="check the host and the pinned ORFS backend")
@@ -52,6 +54,14 @@ def build_parser() -> argparse.ArgumentParser:
     configure_optimization(
         commands.add_parser("optimize", help="plan and run bounded optimization")
     )
+    eco = commands.add_parser("eco", help="verify a physical ECO against a routed baseline")
+    eco_actions = eco.add_subparsers(dest="action", required=True)
+    for action in ("verify", "report"):
+        check = eco_actions.add_parser(action)
+        check.add_argument("baseline", type=Path)
+        check.add_argument("candidate", type=Path)
+        if action == "verify":
+            check.add_argument("--timeout", type=int, default=120, help="proof budget in seconds")
     ingest = commands.add_parser("ingest", help="import a FuseSoC synthesis EDAM export")
     ingest.add_argument("edam", type=Path, help="EDAM 0.2.1 converted to JSON")
     ingest.add_argument("manifest", type=Path, help="new TOML file under the export root")
@@ -257,6 +267,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             return diagnosis_main(args)
         if args.command == "optimize":
             return optimization_main(args)
+        if args.command == "eco":
+            from .verification.eco import report_eco, verify_eco
+
+            result = (
+                verify_eco(args.baseline, args.candidate, timeout=args.timeout)
+                if args.action == "verify"
+                else report_eco(args.baseline, args.candidate)
+            )
+            print(json.dumps(result, indent=2, allow_nan=False))
+            return 0 if result["status"] == "PASSED" else 1
         if args.command == "artifacts":
             return artifacts_main(args)
         if args.command == "io":

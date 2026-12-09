@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, TypedDict
 
+from . import gcd_timing
 from .diagnostic_artifacts import STAGE_REPORTS
 from .experiment import report
 from .manifest import fingerprint, sha256
@@ -322,6 +323,11 @@ def get_experiment(root: Path, *, legacy_root: Path | None = None) -> Experiment
                 digest,
                 verification.get("attempt"),
             )
+    if gcd_timing.selected(manifest["platform"], manifest["design"], manifest["clock_period_ns"]):
+        path = gcd_timing.CLOSURE_SDC_PATH
+        artifacts[path] = artifact_record(
+            root, run_id, path, ".sdc", "inputs", gcd_timing.CLOSURE_SDC_SHA256
+        )
     if data["database_version"] == 2 and not data["input_error"]:
         rtl_inputs = [data["image"], manifest["config"], manifest["revision"]]
         if opentitan_aes(manifest["platform"], manifest["design"]):
@@ -477,7 +483,11 @@ def assemble(
         "input_manifest": manifest,
         "rtl_identity": data.get("rtl_identity"),
         "source_revision": data.get("rtl_source_revision", manifest["revision"]),
-        "constraints": [name for name in (sdc, "aes-input/block.sdc") if name in artifacts],
+        "constraints": [
+            name
+            for name in (sdc, "aes-input/block.sdc", gcd_timing.CLOSURE_SDC_PATH)
+            if name in artifacts
+        ],
         "configuration_sha256": data.get("configuration_sha256"),
         "toolchain": {
             "image": data["image"],

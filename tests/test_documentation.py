@@ -125,8 +125,9 @@ def test_manual_covers_public_cli_and_example_syntax() -> None:
     for name in ("README.md", "docs/tutorials/GCD_WALKTHROUGH.md", "docs/PHYSICAL_WORKSPACE.md"):
         manual = (ROOT / name).read_text(encoding="utf-8").replace("\\\n", " ")
         for line in manual.splitlines():
-            if line.startswith("autonomous-eda "):
-                parse_cli_example(parser, line.removeprefix("autonomous-eda "))
+            launcher, _, example = line.partition(" ")
+            if launcher in {"eda-flow", "autonomous-eda"} and example:
+                parse_cli_example(parser, example)
 
 
 def test_readme_budget_and_report_flags_match_parser_scopes() -> None:

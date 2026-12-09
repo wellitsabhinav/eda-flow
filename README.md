@@ -1,8 +1,10 @@
-# AUTONOMOUS-EDA
+# EDA Flow
 
-AUTONOMOUS-EDA runs reproducible register-transfer level (RTL) to GDSII experiments with Python and pinned OpenROAD Flow Scripts (ORFS). It resolves inputs, dispatches a fixed flow, preserves failed attempts, checks artifact hashes and evaluates independent verification gates. Yosys synthesizes logic, OpenROAD implements it, OpenRCX extracts parasitics, OpenSTA performs static timing analysis (STA), and KLayout handles stream-out and applicable physical verification. The operator controls designs, constraints, budgets and corrective dispatch.
+EDA Flow runs operator-controlled register-transfer level (RTL) to GDSII experiments with Python and pinned OpenROAD Flow Scripts (ORFS). The operator selects designs, constraints and budgets, approves bounded optimization and reviews corrective actions. The controller runs fixed stages, preserves failed attempts and evaluates independent verification gates from hashed artifacts. Yosys synthesizes logic, OpenROAD implements it, OpenRCX extracts parasitics, OpenSTA performs static timing analysis (STA), and KLayout handles stream-out and applicable physical verification.
 
 Sky130HD GCD and Ibex reached final layout at their original clocks and missed setup. OpenTitan AES reached global routing. Milestone 12B verified five native functional scenarios and bounded key/IV status proofs. Full sequential equivalence, production interface timing and final physical acceptance remain blocked at readiness Level 2.
+
+A separate Sky130HD GCD run at 2.60 ns passed extracted setup, hold and all required post-route checks. [Reproduce the passing GCD run](docs/tutorials/GCD_WALKTHROUGH.md#passing-post-route-timing-at-260-ns)
 
 ## Engineering capabilities
 
@@ -10,7 +12,7 @@ Sky130HD GCD and Ibex reached final layout at their original clocks and missed s
 | --- | --- | --- |
 | Ordered RTL ingestion, hierarchy and regressions | Experimentally validated | Native Yosys and Icarus fixtures, plus pinned FuseSoC/EDAM and sv2v for OpenTitan AES |
 | Core implementation, recovery and GDSII export | Experimentally validated | Seven controller stages and independent GDSII reopening for GCD and Ibex |
-| Independent coverage, design rule checking (DRC), layout versus schematic (LVS) and STA | Experimentally validated | GCD passed coverage, DRC, LVS and hold, and failed final setup at 1.1 ns |
+| Strict post-route and physical engineering change order (ECO) checks | Sky130HD typical corner | Verify route connectivity, parasitic extraction, timing replay, electrical limits and decks. Compare matched routed netlists and timing against a frozen baseline. |
 | Reports, telemetry, Studio and read-only Model Context Protocol (MCP) | Experimentally validated | Recorded CLI, browser and SDK stdio |
 | Budgeted search and AI interpretation | Implemented | Operator-reviewed GCD search and model explanations from verified evidence |
 | OpenTitan AES and macro readiness | Partially qualified | Mapped AES, verified partial physical checkpoints and scoped regressions. DFFRAM Liberty qualification remains open. |
@@ -83,12 +85,12 @@ In Ubuntu 24.04, install the base utilities and native RTL tools as follows. Wit
 sudo apt-get update
 sudo apt-get install git python3 python3-venv yosys iverilog
 
-git clone https://github.com/wellitsabhinav/AUTONOMOUS-EDA.git
-cd AUTONOMOUS-EDA
+git clone https://github.com/wellitsabhinav/eda-flow.git
+cd eda-flow
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -e '.[visuals]'
-autonomous-eda --version
+eda-flow --version
 python -m pip check
 
 docker version
@@ -97,7 +99,7 @@ orfs_image=openroad/orfs@sha256:8eff077230b86729f6248b34eeab370e486fa4052d34c60d
 docker image inspect "$orfs_image" >/dev/null 2>&1 ||
   docker pull --platform linux/amd64 "$orfs_image"
 docker image inspect "$orfs_image" --format '{{.Os}}/{{.Architecture}}'
-autonomous-eda doctor --engine docker --workspace .
+eda-flow doctor --engine docker --workspace .
 ~~~
 
 Expect `linux/amd64` and a passing image identity check. The pinned run uses the cached image offline. The recorded manual used WSL2 Ubuntu 24.04.5, Python 3.12.3, Docker 29.1.3, Make 4.4.1, Yosys 0.68+post and KLayout 0.30.12. OpenROAD returned version `unknown`. The image digest identifies the installed build.
@@ -112,13 +114,13 @@ python -m pip install -c .github/ci-constraints.txt -e '.[dev]'
 ### PowerShell setup for host-side work
 
 ~~~powershell
-git clone https://github.com/wellitsabhinav/AUTONOMOUS-EDA.git
-Set-Location AUTONOMOUS-EDA
+git clone https://github.com/wellitsabhinav/eda-flow.git
+Set-Location eda-flow
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e '.[visuals,mcp]'
-autonomous-eda doctor --json
-autonomous-eda plan configs/gcd-sky130hd.toml
+eda-flow doctor --json
+eda-flow plan configs/gcd-sky130hd.toml
 Get-Command yosys,iverilog,vvp -ErrorAction SilentlyContinue
 wsl --list --verbose
 ~~~
@@ -130,7 +132,7 @@ If execution policy prevents activation, install with `.\.venv\Scripts\python.ex
 Doctor reports host resources, workspace capacity, engine access, cached image digest and architecture, bind readability, runnable tools, and required platform files. Defaults use the current directory and `sky130hd`. Use `--orfs-root` to probe local ORFS collateral. JSON reports each check's `required` flag, detail and remediation. Required FAIL gives exit 2. Required UNKNOWN, such as denied access or a timeout, gives exit 3. PASS and warnings alone give exit 0.
 
 ~~~sh
-autonomous-eda doctor --json --engine docker --platform sky130hd --workspace .
+eda-flow doctor --json --engine docker --platform sky130hd --workspace .
 docker info --format '{{.NCPU}} cores, {{.MemTotal}} bytes'
 free -h
 df -h .
@@ -152,7 +154,7 @@ sources = ["rtl/counter.sv"]
 ~~~sh
 mkdir -p experiments
 yosys -V
-autonomous-eda inspect examples/counter.toml --netlist experiments/counter-netlist.json
+eda-flow inspect examples/counter.toml --netlist experiments/counter-netlist.json
 ~~~
 
 The retained counter inspection reported this port entry.
@@ -183,19 +185,19 @@ The [fixture](examples/verification/manifest.toml) includes `logic.sv`, a separa
 ~~~sh
 mkdir -p experiments
 cp -R examples/verification experiments/logic-verification
-autonomous-eda verify experiments/logic-verification --profile rtl-formal --markdown
+eda-flow verify experiments/logic-verification --profile rtl-formal --markdown
 
 cp -R examples/verification experiments/logic-negative
 sed -i 's/a \^ b/a | b/' experiments/logic-negative/logic.sv
-autonomous-eda verify experiments/logic-negative --profile rtl-formal --markdown
+eda-flow verify experiments/logic-negative --profile rtl-formal --markdown
 ~~~
 
 The first verification passes. The second returns 1. Inspect the failure, then restore the candidate and resume in the negative run directory. The failed attempts remain available.
 
 ~~~sh
-autonomous-eda report experiments/logic-negative --profile rtl-formal --markdown
+eda-flow report experiments/logic-negative --profile rtl-formal --markdown
 cp examples/verification/logic.sv experiments/logic-negative/logic.sv
-autonomous-eda resume experiments/logic-negative
+eda-flow resume experiments/logic-negative
 ~~~
 
 ~~~text
@@ -379,25 +381,25 @@ mkdir -p experiments
 run=experiments/gcd-walkthrough
 snapshots=experiments/gcd-snapshots
 
-autonomous-eda doctor --engine docker
-autonomous-eda plan configs/gcd-sky130hd.toml
-autonomous-eda run configs/gcd-sky130hd.toml "$run" --memory-mib 1200
+eda-flow doctor --engine docker
+eda-flow plan configs/gcd-sky130hd.toml
+eda-flow run configs/gcd-sky130hd.toml "$run" --memory-mib 1200
 
 verify_exit=0
-autonomous-eda verify "$run" --profile physical --coverage --decks --markdown ||
+eda-flow verify "$run" --profile physical --coverage --decks --markdown ||
   verify_exit=$?
 test "$verify_exit" -le 1 || exit "$verify_exit"
 
-autonomous-eda report "$run" --profile physical --markdown
-autonomous-eda report "$run" --engineering
-autonomous-eda diagnose "$run" --check setup
-autonomous-eda artifacts render "$run" --layout
-autonomous-eda artifacts gallery "$run"
-autonomous-eda artifacts snapshots "$run" "$snapshots"
-autonomous-eda resume "$run"
-autonomous-eda resources history "$run" --limit 16 --samples 2
-autonomous-eda readiness qualification "$run"
-autonomous-eda artifacts workspace "$snapshots" --run "$run"
+eda-flow report "$run" --profile physical --markdown
+eda-flow report "$run" --engineering
+eda-flow diagnose "$run" --check setup
+eda-flow artifacts render "$run" --layout
+eda-flow artifacts gallery "$run"
+eda-flow artifacts snapshots "$run" "$snapshots"
+eda-flow resume "$run"
+eda-flow resources history "$run" --limit 16 --samples 2
+eda-flow readiness qualification "$run"
+eda-flow artifacts workspace "$snapshots" --run "$run"
 ~~~
 
 Open the printed loopback URL in a browser. With the default port, use `http://127.0.0.1:8765/`. Stop the server with Ctrl+C. `--port` can select another local port. Exported layout PNGs and their manifest are under `$run/visualizations/`. The snapshot bundle stores independent stage PNGs, inspectable geometry, source hashes and per-stage statuses. Resume provides the same attempts when the underlying fingerprints and checkpoints still match. Legacy receipts may return no resource samples.
@@ -435,8 +437,8 @@ The SDC selects periods, waveforms, uncertainty and propagation, input and outpu
 
 ~~~sh
 run=experiments/gcd-walkthrough
-autonomous-eda diagnose "$run" --check setup
-autonomous-eda diagnose "$run" --check hold --json
+eda-flow diagnose "$run" --check setup
+eda-flow diagnose "$run" --check hold --json
 sed -n '132,205p' "$run/reports/sky130hd/gcd/base/6_finish.rpt"
 ~~~
 
@@ -468,13 +470,13 @@ The planner's final product assertions and the verification evaluator ask differ
 
 ~~~sh
 run=experiments/gcd-walkthrough
-autonomous-eda verify "$run" --profile physical --coverage --decks --markdown
-autonomous-eda report "$run" --profile full --markdown
-autonomous-eda report "$run" --artifact results/sky130hd/gcd/base/6_final.gds
-autonomous-eda readiness qualification "$run"
+eda-flow verify "$run" --profile post-route --markdown
+eda-flow report "$run" --profile post-route --markdown
+eda-flow report "$run" --artifact results/sky130hd/gcd/base/6_final.gds
+eda-flow readiness qualification "$run"
 ~~~
 
-Use `verify RUN` without a profile for independent platform decks alone. With `--profile physical --coverage --decks` the independent coverage probe consumes the hash-backed final ODB/SDC/SPEF and the deck targets are reapplied. The run stores each invocation's command, logs and receipts. Reopening runs during finish. Use `artifacts render --layout` to read the GDSII independently for presentation. It does not stand in for the recorded reopen and deck gates. [GCD captured verification](docs/evidence/gcd-walkthrough/verification.txt) · [Independent GCD qualification](docs/evidence/resource-telemetry/gcd-qualification.json)
+The post-route profile runs pinned connectivity and extracted timing checks and reapplies the platform DRC and LVS decks. The run records SHA-256 digests for inputs, tool logs and gate receipts. To qualify a function-preserving ECO, run the profile in both isolated run directories and invoke `eda-flow eco verify BASELINE CANDIDATE`. The ECO requires matching RTL and constraints, a successful routed-netlist proof, no measured timing regression and candidate post-route acceptance. [Verification and acceptance](docs/VERIFICATION_AND_ACCEPTANCE.md)
 
 | Gate state | Meaning |
 | --- | --- |
@@ -518,11 +520,11 @@ for attempt in first second; do
   edam="$out/syn-icarus/lowrisc_ip_aes_1.0.eda"
   "$work/tools/bin/python" -c 'import json,sys,yaml; json.dump(yaml.safe_load(sys.stdin),sys.stdout,indent=2)' \
     <"$edam.yml" >"$edam.json"
-  autonomous-eda ingest "$edam.json" "$out/design.toml" --revision "$revision" \
+  eda-flow ingest "$edam.json" "$out/design.toml" --revision "$revision" \
     --generated-core-prefix lowrisc:prim_abstract: >"$out/resolved.json"
 done
 cmp "$work/first/resolved.json" "$work/second/resolved.json"
-autonomous-eda inspect "$work/first/design.toml" --timeout 180 \
+eda-flow inspect "$work/first/design.toml" --timeout 180 \
   --netlist "$work/aes-netlist.json" --translated-verilog "$work/aes-translated.v" \
   >"$work/aes-inspect.json"
 ~~~
@@ -532,12 +534,12 @@ The unseeded generator reordered an enum in `prim_pkg.sv`. The two seeded builds
 To dispatch the isolated physical pilot with the reproduced translation, use a finite budget and a fresh target. The original trial's detailed route timed out.
 
 ~~~sh
-autonomous-eda run configs/opentitan-aes-sky130hd.toml experiments/aes-physical \
+eda-flow run configs/opentitan-aes-sky130hd.toml experiments/aes-physical \
   --translated-rtl "$work/aes-translated.v" --memory-mib 3000 \
   --wall-clock-seconds 1800 --max-artifact-mib 4096
-autonomous-eda report experiments/aes-physical --engineering
-autonomous-eda resources history experiments/aes-physical --samples 2
-autonomous-eda readiness qualification experiments/aes-physical
+eda-flow report experiments/aes-physical --engineering
+eda-flow resources history experiments/aes-physical --samples 2
+eda-flow readiness qualification experiments/aes-physical
 ~~~
 
 ### Functional and interface qualification
@@ -568,17 +570,17 @@ mkdir "$work/qualification"
   fusesoc --cores-root=. run --setup --build-root="$work/aes-dv" \
   lowrisc:dv_verilator:aes_cipher_core_tb)
 
-autonomous-eda readiness aes-contract "$run" \
+eda-flow readiness aes-contract "$run" \
   --source-manifest "$source_manifest" --edam "$edam" --resolved "$published/resolved.json" \
   --inspection "$published/inspect.json" --topgen "$work/topgen.json" --upstream "$work/earlgrey" \
   --native-output "$work/qualification/sta" >"$work/qualification/contract.json"
-autonomous-eda readiness aes-core "$work/aes-dv/default-verilator" --timeout 270 \
+eda-flow readiness aes-core "$work/aes-dv/default-verilator" --timeout 270 \
   >"$work/qualification/cipher-core.json"
-autonomous-eda readiness aes-peripheral "$run" \
+eda-flow readiness aes-peripheral "$run" \
   --source-manifest "$source_manifest" --edam "$edam" --resolved "$published/resolved.json" \
   --inspection "$published/inspect.json" --testbench examples/opentitan-aes/peripheral_tb.sv \
   --timeout 270 --output "$work/qualification/peripheral" >"$work/qualification/peripheral.json"
-autonomous-eda readiness aes-record "$run" --contract "$work/qualification/contract.json" \
+eda-flow readiness aes-record "$run" --contract "$work/qualification/contract.json" \
   --core "$work/qualification/cipher-core.json" --peripheral "$work/qualification/peripheral.json" \
   >"$work/qualification/aes-qualification.json"
 ~~~
@@ -608,18 +610,18 @@ cat > "$work/qualification/budget.json" <<'JSON'
   "uncertainty_ns": {"setup": 0.25, "hold": 0.10}
 }
 JSON
-autonomous-eda readiness aes-contract "$run" \
+eda-flow readiness aes-contract "$run" \
   --source-manifest "$source_manifest" --edam "$edam" --resolved "$published/resolved.json" \
   --inspection "$published/inspect.json" --topgen "$work/topgen.json" --upstream "$work/earlgrey" \
   --native-output "$work/qualification/diagnostic-sta" \
   --diagnostic-budget "$work/qualification/budget.json" --timeout 90 \
   >"$work/qualification/diagnostic-contract.json"
-autonomous-eda readiness aes-peripheral "$run" \
+eda-flow readiness aes-peripheral "$run" \
   --source-manifest "$source_manifest" --edam "$edam" --resolved "$published/resolved.json" \
   --inspection "$published/inspect.json" --testbench examples/opentitan-aes/peripheral_tb.sv \
   --multi-clock --seed 41 --timeout 270 --output "$work/qualification/multi-clock" \
   >"$work/qualification/multi-clock.json"
-autonomous-eda readiness aes-record "$run" --contract "$work/qualification/contract.json" \
+eda-flow readiness aes-record "$run" --contract "$work/qualification/contract.json" \
   --core "$work/qualification/cipher-core.json" --peripheral "$work/qualification/multi-clock.json" \
   >"$work/qualification/aes-qualification-12b.json"
 ~~~
@@ -654,7 +656,7 @@ Detailed placement reported 550,759 µm² cell area at about 40% utilization. CT
 Export a bundle from an experiment and start the loopback viewer. The [GCD walkthrough](#run-and-inspect-gcd) creates both inputs. Exports use the pinned tools on Linux or WSL2. The viewer can serve an already exported bundle with base Python on Linux or Windows.
 
 ~~~sh
-autonomous-eda artifacts workspace experiments/gcd-snapshots \
+eda-flow artifacts workspace experiments/gcd-snapshots \
   --run experiments/gcd-walkthrough --port 8765
 ~~~
 
@@ -688,7 +690,7 @@ A bundle opens a specific run. Switch designs by exporting and opening the other
 For a standalone DEF, use a new bundle and declare the technology LEF followed by the matching cell LEF. Inputs are relative to the supplied root and get operator-selected provenance. Rehydrate archived runs with their original paths and hashes. If some stages fail to render, inspect the exit status, stage manifest and logs. Valid exports can still be opened from a partial bundle.
 
 ~~~sh
-autonomous-eda artifacts snapshots .local/def-inputs experiments/def-preview \
+eda-flow artifacts snapshots .local/def-inputs experiments/def-preview \
   --checkpoint finish-def gcd.def --run-id gcd-def --top gcd \
   --lef sky130_fd_sc_hd.tlef --lef sky130_fd_sc_hd_merged.lef
 ~~~
@@ -733,18 +735,18 @@ hosted_enabled = false
 EOF
 
 python -m pip install -e '.[mcp]'
-autonomous-eda mcp inspect --config .local/handbook-runs.toml
-autonomous-eda mcp smoke --config .local/handbook-runs.toml gcd
-autonomous-eda ai --config .local/handbook-ai.toml --journal .local/handbook-ai.sqlite3 \
+eda-flow mcp inspect --config .local/handbook-runs.toml
+eda-flow mcp smoke --config .local/handbook-runs.toml gcd
+eda-flow ai --config .local/handbook-ai.toml --journal .local/handbook-ai.sqlite3 \
   observe --experiment gcd --request-id gcd-observe
-autonomous-eda ai --config .local/handbook-ai.toml --journal .local/handbook-ai.sqlite3 \
+eda-flow ai --config .local/handbook-ai.toml --journal .local/handbook-ai.sqlite3 \
   --json diagnose --experiment gcd --check setup --request-id gcd-diagnose
-autonomous-eda ai --config .local/handbook-ai.toml --journal .local/handbook-ai.sqlite3 \
+eda-flow ai --config .local/handbook-ai.toml --journal .local/handbook-ai.sqlite3 \
   replay gcd-observe
-autonomous-eda report experiments/gcd-walkthrough --profile physical --markdown
+eda-flow report experiments/gcd-walkthrough --profile physical --markdown
 ~~~
 
-`mcp inspect` lists negotiated schemas. `mcp smoke` prints the run and timing summaries as two JSON lines. For host integration, launch `autonomous-eda mcp serve --config /absolute/path/to/handbook-runs.toml` as a local stdio child in the installed Python environment. The tool catalog exposes experiment summaries, attempts, timing and physical metrics, resources, verification gates, AES qualification and artifact metadata. Most experiment tools take `experiment_id`. Use bounded pagination where offered. Unauthorized IDs return an access error. Missing or changed inputs withdraw the measured claims. MCP cannot dispatch tools or write into a run. [Tool schemas and client example](docs/MCP.md)
+`mcp inspect` lists negotiated schemas. `mcp smoke` prints the run and timing summaries as two JSON lines. For host integration, launch `eda-flow mcp serve --config /absolute/path/to/handbook-runs.toml` as a local stdio child in the installed Python environment. The tool catalog exposes experiment summaries, attempts, timing and physical metrics, resources, verification gates, AES qualification and artifact metadata. Most experiment tools take `experiment_id`. Use bounded pagination where offered. Unauthorized IDs return an access error. Missing or changed inputs withdraw the measured claims. MCP cannot dispatch tools or write into a run. [Tool schemas and client example](docs/MCP.md)
 
 The model-free observation prints `COMPLETED observed` and the design's independent `Acceptance FAILED`. For a diagnosis inspect `observation.diagnosis` in JSON. Follow evidence references to the original path lines, artifact SHA-256, metric keys, corner and units. The journal binds the policy, request, evidence snapshot and output digests. Replay is historical. `ai resume WORKFLOW_ID` revalidates evidence and any recorded selection, and rejects a changed digest as stale. `inspect` shows workflow metadata. `cancel` prevents a late selection from entering an active workflow.
 
@@ -763,9 +765,9 @@ path = "EVIDENCE_CONTRACT.md"
 kind = "markdown"
 trust = "trusted_documentation"
 EOF
-autonomous-eda knowledge --index .local/handbook-knowledge.sqlite3 \
+eda-flow knowledge --index .local/handbook-knowledge.sqlite3 \
   --config .local/handbook-sources.toml ingest
-autonomous-eda knowledge --index .local/handbook-knowledge.sqlite3 \
+eda-flow knowledge --index .local/handbook-knowledge.sqlite3 \
   --config .local/handbook-sources.toml search 'checkpoint' --mode keyword --top-k 3
 ~~~
 
@@ -801,10 +803,10 @@ token_budget = 32768
 output_tokens = 256
 cost_budget_microdollars = 0
 EOF
-autonomous-eda ai --config .local/handbook-ai-local.toml --journal .local/handbook-local.sqlite3 \
+eda-flow ai --config .local/handbook-ai-local.toml --journal .local/handbook-local.sqlite3 \
   --json explain --experiment gcd --request-id gcd-setup-review \
   --question 'Why did GCD fail setup timing?'
-autonomous-eda ai --config .local/handbook-ai-local.toml --journal .local/handbook-local.sqlite3 \
+eda-flow ai --config .local/handbook-ai-local.toml --journal .local/handbook-local.sqlite3 \
   inspect gcd-setup-review
 ~~~
 
@@ -815,10 +817,10 @@ The supervisor accepts only allowed IDs for interpretations, hypotheses and meas
 The published crash log contains `Signal 11 received` after reading the floorplan. The triage classifies it as `OPENROAD_PROCESS_SIGNAL` and cites line 8. The supported replay uses a fresh renderer process for the verified floorplan checkpoint. This workflow changes a rendered artifact and its receipts.
 
 ~~~sh
-autonomous-eda artifacts triage docs/evidence/physical-snapshots \
+eda-flow artifacts triage docs/evidence/physical-snapshots \
   --log floorplan openroad-teardown.log --tool OpenROAD \
   --output experiments/teardown-diagnostic
-autonomous-eda artifacts correction plan experiments/teardown-diagnostic \
+eda-flow artifacts correction plan experiments/teardown-diagnostic \
   docs/evidence/physical-snapshots experiments/gcd-walkthrough \
   experiments/teardown-review experiments/gcd-corrected-floorplan \
   --stage floorplan --width 750
@@ -827,10 +829,10 @@ autonomous-eda artifacts correction plan experiments/teardown-diagnostic \
 Inspect the plan and replace `PLAN_SHA256` with its printed `plan_sha256`. Approval binds the diagnosis and log hashes, run and attempt, checkpoint, width and isolated output. To record a rejection, use `--decision reject` in the review command. Execute only a plan whose rendered result you intend to produce.
 
 ~~~sh
-autonomous-eda artifacts correction review experiments/teardown-review \
+eda-flow artifacts correction review experiments/teardown-review \
   --digest PLAN_SHA256 --decision approve
-autonomous-eda artifacts correction execute experiments/teardown-review --digest PLAN_SHA256
-autonomous-eda artifacts workspace experiments/gcd-snapshots --run experiments/gcd-walkthrough \
+eda-flow artifacts correction execute experiments/teardown-review --digest PLAN_SHA256
+eda-flow artifacts workspace experiments/gcd-snapshots --run experiments/gcd-walkthrough \
   --correction experiments/teardown-review
 ~~~
 
@@ -847,16 +849,16 @@ The optimizer varies approved settings and evaluates power, performance and area
 Plan a four-candidate grid after the GCD tutorial. Inspect the JSON design identity, constraints, objectives, proposed values and budget. Set `PLAN_DIGEST` to the reported `plan_digest` only if you approve the exact plan.
 
 ~~~sh
-autonomous-eda optimize plan experiments/gcd-search \
+eda-flow optimize plan experiments/gcd-search \
   --baseline experiments/gcd-walkthrough --utilization 30 46 24 34 \
   --strategy grid --max-candidates 4 --seconds 3600 --candidate-seconds 900 \
   --memory-mib 1200 --json
-autonomous-eda optimize status experiments/gcd-search
-autonomous-eda optimize approve experiments/gcd-search --digest PLAN_DIGEST
-autonomous-eda optimize run experiments/gcd-search --no-render
-autonomous-eda optimize report experiments/gcd-search --json
-autonomous-eda optimize frontier experiments/gcd-search --profile physical
-autonomous-eda artifacts render experiments/gcd-search --all
+eda-flow optimize status experiments/gcd-search
+eda-flow optimize approve experiments/gcd-search --digest PLAN_DIGEST
+eda-flow optimize run experiments/gcd-search --no-render
+eda-flow optimize report experiments/gcd-search --json
+eda-flow optimize frontier experiments/gcd-search --profile physical
+eda-flow artifacts render experiments/gcd-search --all
 ~~~
 
 `optimize resume` continues the existing campaign reservation. `cancel` revokes it. `report` records successful, failed and rejected candidates. Objective values must have compatible inputs and units. A feasible candidate must also meet mandatory gates. The Pareto frontier contains feasible candidates that no other feasible candidate improves across all selected objectives. Figures can still show infeasible points with explicit status.
@@ -869,7 +871,7 @@ The measured campaign used a paired strategy and included a live-model choice at
 
 ## CLI reference
 
-Run `autonomous-eda --help` for families, then `autonomous-eda FAMILY --help` or `autonomous-eda FAMILY ACTION --help` for positional arguments, choices and defaults. `python -m autonomous_eda` invokes the same parser. Use paths relative to the shell unless the configuration contract defines another root. In the tables, `RUN` is a controller experiment, `OUT` is a destination, and uppercase tokens identify user-supplied values. On narrow screens, scroll wide tables horizontally and open figures for full-size labels.
+Run `eda-flow --help` for command families and `eda-flow FAMILY ACTION --help` for arguments and defaults. The legacy `autonomous-eda` command and `python -m autonomous_eda` entry point are supported. Use paths relative to the shell unless the configuration contract defines another root. In the tables, `RUN` is a controller experiment, `OUT` is a destination, and uppercase tokens identify user-supplied values.
 
 Most commands return 0 when the requested operation completes, 2 on invalid inputs, and 130 on interruption. A report or diagnosis can complete and display a failed design gate. `run` and physical `resume` return 1 for an incomplete implementation. Profiled `verify` returns 1 for failed or blocked acceptance. Doctor has separate readiness codes. Inspect captured evidence for the native process exit.
 
@@ -893,7 +895,7 @@ Most commands return 0 when the requested operation completes, 2 on invalid inpu
 | `--max-artifact-mib` | `run` and physical `resume` | Stop when periodic run-tree byte accounting reaches the configured budget. Omitted means no new invocation artifact cap. |
 | `--max-tool-processes` | `run` and physical `resume` | Set Docker pids limit for processes and threads, up to 65,536. |
 | `--max-retries` | `run` and physical `resume` | Additional dispatches per stage (0–100). Zero permits the first attempt. Saved retry policy remains binding. |
-| `--profile` | `verify`, `report`, `resume` and `optimize frontier` | Acceptance supports `rtl`, `rtl-formal`, `physical` and `full`. Frontier limits choices to `physical` (default) and `full`. |
+| `--profile` | `verify`, `report`, `resume` and `optimize frontier` | Acceptance supports `rtl`, `rtl-formal`, `physical`, `post-route` and `full`. Frontier accepts `physical` (default) and `full`. |
 | `--coverage` | `verify` | Run pinned OpenSTA coverage on eligible physical evidence. |
 | `--decks` | `verify` | Rerun the independent pinned DRC and LVS decks. |
 | `--render` | `verify`, `optimize run`, `optimize resume` | Request figures with the visualization dependencies. Optimization also accepts `--no-render`. |
@@ -904,6 +906,7 @@ Most commands return 0 when the requested operation completes, 2 on invalid inpu
 
 | Family | Usage |
 | --- | --- |
+| `eco` | `eco verify experiments/gcd-baseline experiments/gcd-eco`<br>Run a bounded routed-netlist proof after verifying both layouts with `--profile post-route`. `--timeout` defaults to 120 s. `eco report BASELINE CANDIDATE` rechecks the retained evidence. |
 | `resources` | `resources history experiments/gcd-walkthrough --samples 2`<br>`history RUN` returns paged attempts (limit 16, offset 0, zero samples by default). `plan RUN` and `retry RUN OUT` accept `--stage` (default `route`), required `--stage-seconds`, `--wall-seconds` and `--artifact-mib`, optional `--memory-mib` and `--margin` (0.1 default). `--policy` accepts `evidence-required` or `bounded-trial` and is required for retry. Plan emits a verdict. Retry emits plan and implementation state and can return 1. |
 | `readiness` | `readiness qualification experiments/gcd-walkthrough`<br>`macro MANIFEST OUT` runs native macro view readback. `partitions TOPGEN EDAM --revision REV` inventories native boundaries. `qualification RUN` emits implementation, physical, design and readiness results. AES actions are below. |
 | `experiments` | `experiments list experiments`<br>`list ROOT` inventories reports. `import-reference ARCHIVE INDEX` binds a historical archive. `compare BASELINE CANDIDATE` requires compatible inputs for a controlled comparison. `--descriptive` permits labeled descriptive comparison. |
@@ -933,11 +936,11 @@ Most commands return 0 when the requested operation completes, 2 on invalid inpu
 | `mcp` | `mcp smoke --config .local/handbook-runs.toml gcd`<br>Install `mcp` extra. `serve` and `inspect` require `--config`. `smoke` also takes an experiment ID. Starts stdio or prints schema and bounded JSON evidence. |
 
 ~~~sh
-autonomous-eda --help
-autonomous-eda run --help
-autonomous-eda resources retry --help
-autonomous-eda artifacts correction plan --help
-autonomous-eda readiness aes-peripheral --help
+eda-flow --help
+eda-flow run --help
+eda-flow resources retry --help
+eda-flow artifacts correction plan --help
+eda-flow readiness aes-peripheral --help
 ~~~
 
 ## Troubleshooting
@@ -948,7 +951,7 @@ Start with the exact attempt, native log, related report and controller classifi
 
 | Symptom and evidence | Diagnose and recover |
 | --- | --- |
-| Docker absent, access denied or wrong context | Use `docker version`, `docker context show` and `autonomous-eda doctor --json --engine docker` inside the target Linux environment. A required UNKNOWN points to blocked inspection. Start the correct engine, enable WSL integration if needed, and confirm the version and workspace bind checks. |
+| Docker absent, access denied or wrong context | Use `docker version`, `docker context show` and `eda-flow doctor --json --engine docker` inside the target Linux environment. A required UNKNOWN points to blocked inspection. Start the correct engine, enable WSL integration if needed, and confirm the version and workspace bind checks. |
 | Image missing or incompatible | The adapter can report `pinned image inspection did not verify Linux/amd64`. Read `docker image inspect "$orfs_image" --format '{{.Os}}/{{.Architecture}}'`, pull the exact digest for `linux/amd64` where supported, and rerun Doctor. Keep the reference identity. |
 | Missing host binaries or Python packages | `Yosys is required for RTL inspection` identifies missing host Yosys. Use `command -v yosys iverilog vvp sv2v` for the relevant tools, `python --version` and `python -m pip check` for the active environment. Install matching host tools and the necessary extra. Re-run the specific frontend or readback command. |
 | Missing libraries, unusable WSL or a bind issue | Check Docker visibility from WSL, workspace permissions, the pinned platform config and the required LEF and Liberty reports. Doctor can inspect a local tree with `--orfs-root`. On Windows, `wsl --list --verbose` helps distinguish WSL2, missing distro state and host denial. Re-run Doctor after confirming the intended engine and libraries. |
@@ -1002,8 +1005,8 @@ Use the existing failed run as the retry source. The AES example is read-only un
 
 ~~~sh
 failed=experiments/m11b-aes-route-01
-autonomous-eda resources history "$failed" --limit 16 --samples 8
-autonomous-eda resources plan "$failed" --stage route \
+eda-flow resources history "$failed" --limit 16 --samples 8
+eda-flow resources plan "$failed" --stage route \
   --memory-mib 3240 --stage-seconds 2700 --wall-seconds 3700 \
   --artifact-mib 2048 --margin 0.08 --policy bounded-trial
 ~~~
@@ -1013,11 +1016,11 @@ The planner verifies the predecessor checkpoints and compares a finite target bu
 Only run the next example if your current plan admits the exact trial. It rechecks live headroom and binds the policy to the isolated copy. Resume uses the retained trial budget and stage history. Choose another fresh destination and re-plan after its limits expire.
 
 ~~~sh
-autonomous-eda resources retry "$failed" experiments/aes-route-trial --stage route \
+eda-flow resources retry "$failed" experiments/aes-route-trial --stage route \
   --memory-mib 3240 --stage-seconds 2700 --wall-seconds 3700 \
   --artifact-mib 2048 --margin 0.08 --policy bounded-trial
-autonomous-eda resources history experiments/aes-route-trial --samples 8
-autonomous-eda resume experiments/aes-route-trial
+eda-flow resources history experiments/aes-route-trial --samples 8
+eda-flow resume experiments/aes-route-trial
 ~~~
 
 For ordinary interruption, wait for the old process to stop, then run `resume` on the same directory. The controller records interrupted state and can recover surviving telemetry before removing a retained container. It reuses successful upstream attempts when their input and output hashes match. [Resource telemetry contract](docs/RESOURCE_TELEMETRY.md) · [Measured GCD recovery](docs/evidence/gcd-recovery/recovery.json)
@@ -1085,14 +1088,14 @@ Inspect `attempts` for native commands, exit status, timestamps, stage ownership
 A receipt can be present while its source artifact has been modified, superseded or removed. Evidence readback then withdraws the affected measurements or gates. Failed attempts preserve the source of a disposition and the last recoverable predecessor. Keep their logs separate from later attempts.
 
 ~~~sh
-autonomous-eda experiments list experiments
-autonomous-eda report experiments/gcd-walkthrough --structured --limit 8 --offset 0
-autonomous-eda report experiments/gcd-walkthrough \
+eda-flow experiments list experiments
+eda-flow report experiments/gcd-walkthrough --structured --limit 8 --offset 0
+eda-flow report experiments/gcd-walkthrough \
   --artifact logs/sky130hd/gcd/base/6_report.json
-autonomous-eda report experiments/gcd-walkthrough --engineering
-autonomous-eda benchmark build experiments/gcd-benchmark \
+eda-flow report experiments/gcd-walkthrough --engineering
+eda-flow benchmark build experiments/gcd-benchmark \
   --case gcd=experiments/gcd-walkthrough
-autonomous-eda benchmark figures experiments/gcd-benchmark
+eda-flow benchmark figures experiments/gcd-benchmark
 ~~~
 
 Benchmark exports comprise `report.json`, `report.md`, `runs.csv`, `stages.csv` and a digest-bound figure inventory. A PNG receipt names the source observations, renderer settings and image hash. Studio canvas exports embed checkpoint provenance. Controlled comparison requires compatible RTL, platform, constraints and verified observations. Use `experiments compare BASELINE CANDIDATE --descriptive` to label cross-design comparisons explicitly. [Evidence schema](docs/EVIDENCE_CONTRACT.md) · [Benchmark export contract](docs/BENCHMARK_REPORTING.md)

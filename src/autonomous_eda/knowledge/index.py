@@ -109,7 +109,7 @@ def connect(
                 db.execute(f"PRAGMA application_id={APPLICATION_ID}")
                 db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
             elif app != APPLICATION_ID:
-                raise ValueError("File is not an autonomous-eda knowledge database")
+                raise ValueError("Expected an EDA Flow knowledge database")
             elif version != SCHEMA_VERSION:
                 raise ValueError("Unsupported knowledge schema. Rebuild into a fresh index file")
         yield db

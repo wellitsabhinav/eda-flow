@@ -26,11 +26,19 @@ PHYSICAL = (
     "lvs",
 )
 RTL = ("elaboration", "functional_regression", "equivalence")
+POST_ROUTE_GATES = (
+    "routed_checkpoint",
+    "route_connectivity",
+    "parasitic_extraction",
+    "extracted_timing_replay",
+    "electrical_limits",
+)
 ALL_GATES = (*GATES, "artifact_integrity", "sequential_equivalence", "formal_properties")
 PROFILES = {
     "rtl": ("elaboration", "functional_regression", "artifact_integrity"),
     "rtl-formal": (*RTL, "artifact_integrity"),
     "physical": (*PHYSICAL, "artifact_integrity"),
+    "post-route": (*PHYSICAL, "artifact_integrity", *POST_ROUTE_GATES),
     "full": (*GATES, "artifact_integrity"),
 }
 OBJECTIVES = {

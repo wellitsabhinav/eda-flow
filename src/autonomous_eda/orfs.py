@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
+from . import gcd_timing
 from .manifest import ORFSManifest
 from .opentitan_physical import selected
 from .reference import IMAGE, ORFS_ROOT, REVISION
@@ -39,7 +40,7 @@ from .telemetry import (
 
 FLOW = f"{ORFS_ROOT}/flow"
 REFERENCE_DESIGNS = {
-    ("sky130hd", "gcd"): ("gcd", 1.1),
+    ("sky130hd", "gcd"): ("gcd", gcd_timing.ORIGINAL_PERIOD_NS),
     ("sky130hd", "ibex"): ("ibex_core", 8.0),
     ("sky130hd", "opentitan_aes"): ("aes", 8.5),
 }
@@ -64,6 +65,8 @@ def stage_plan(manifest: ORFSManifest, *, legacy: bool = False) -> tuple[Stage, 
     if manifest.revision != REVISION:
         raise ValueError("this ORFS adapter requires the pinned reference image revision")
     expected = REFERENCE_DESIGNS.get((manifest.platform, manifest.design))
+    if gcd_timing.selected(manifest.platform, manifest.design, manifest.clock_period_ns):
+        expected = ("gcd", gcd_timing.CLOSURE_PERIOD_NS)
     if expected != (manifest.top, manifest.clock_period_ns):
         raise ValueError("the design, top, and clock must match a supported upstream reference")
     variant = f"{manifest.platform}/{manifest.design}/base"
@@ -106,7 +109,7 @@ def stage_plan(manifest: ORFSManifest, *, legacy: bool = False) -> tuple[Stage, 
     )
 
 
-def preflight() -> str:
+def preflight(*, timeout: int = 30) -> str:
     docker = shutil.which("docker")
     if sys.platform != "linux" or docker is None:
         raise ValueError("the ORFS adapter requires Docker on Linux or WSL2 Ubuntu")
@@ -114,7 +117,7 @@ def preflight() -> str:
         [docker, "image", "inspect", "--format", "{{.Os}}/{{.Architecture}}", IMAGE],
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=timeout,
         check=False,
     )
     if result.returncode:
@@ -180,6 +183,8 @@ def make_command(manifest: ORFSManifest, target: str) -> list[str]:
     ]
     if manifest.core_utilization is not None:
         arguments.append(f"CORE_UTILIZATION={manifest.core_utilization}")
+    if gcd_timing.selected(manifest.platform, manifest.design, manifest.clock_period_ns):
+        arguments.append(f"SDC_FILE=/work/{gcd_timing.CLOSURE_SDC_PATH}")
     return [*arguments, target]
 
 
