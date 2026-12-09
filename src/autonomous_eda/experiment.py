@@ -665,7 +665,7 @@ def verify(root: Path, *, guard: DispatchGuard | None = None) -> dict[str, Any]:
         variant = f"{manifest.platform}/{manifest.design}/base"
         for target in ("drc", "lvs"):
             input_paths = [relative]
-            files = verification_files(variant, target)
+            files: tuple[str, ...] = verification_files(variant, target)
             if target == "lvs":
                 input_paths.extend(
                     f"results/{variant}/{name}" for name in ("6_final.v", "6_final.odb")
