@@ -168,8 +168,7 @@ class Knowledge:
 
 def relevant_path(hit: Hit, experiment: Experiment, source: Source) -> bool:
     cite = hit.citation
-    # The file must be the same report recorded by this run. Design labels
-    # alone can match unrelated runs at a different configuration or corner.
+    # Bind the report to this run, configuration and corner.
     entry_path = cite.reference.split("/", 1)[-1]
     relative = next(
         (

@@ -88,7 +88,7 @@ class Request:
 
     @property
     def input_reserve(self) -> int:
-        # Bound reservation by serialized bytes plus allowance for chat framing.
+        # Include chat framing in the reservation.
         return len(self.body) + 256
 
 
@@ -204,8 +204,7 @@ class HttpProvider:
     hosted_enabled: bool = False
 
     def complete(self, request: Request, timeout: float) -> Response:
-        # Budget wall time even when a peer slowly sends HTTP headers or body bytes.
-        # The connection's socket also carries a timeout. A timed-out worker never retries.
+        # A wall deadline also bounds peers that drip-feed headers or body bytes.
         result: queue.Queue[Response | InferenceError] = queue.Queue(maxsize=1)
         hosted = self.route.adapter == "openai"
         headers = {"Content-Type": "application/json", "Accept": "application/json"}

@@ -101,7 +101,6 @@ def import_edam(
         "include_dirs": list(includes),
         "defines": parameters,
     }
-    # Use the same validation and hashing as subsequent independent manifest reads.
     manifest = rtl_manifest(output, top, fields)
     files = manifest.inputs()
     with TemporaryDirectory(prefix=".aeda-import-", dir=root) as temp:

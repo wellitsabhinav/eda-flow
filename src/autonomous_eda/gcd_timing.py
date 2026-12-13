@@ -8,8 +8,7 @@ CLOSURE_PERIOD_NS = 2.6
 CLOSURE_SDC_PATH = "gcd-timing/constraint.sdc"
 UPSTREAM_SDC_SHA256 = "7dc2766d530b78c92e12c8e84462f8dade2f0bf2074e85580f7364976252767c"
 
-# Pinned ORFS flow/designs/sky130hd/gcd/constraint.sdc with the clock period
-# changed. Both upstream clocks, latency and the I/O budget formula are retained.
+# From pinned ORFS flow/designs/sky130hd/gcd/constraint.sdc with a 2.60 ns period.
 CLOSURE_SDC = b"""current_design gcd
 
 set clk_name core_clock

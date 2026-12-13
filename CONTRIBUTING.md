@@ -1,9 +1,7 @@
 # Contributing
 
-Start with the [project state](docs/PROJECT_STATE.md) and follow [AGENTS.md](AGENTS.md). Each milestone needs an issue with explicit acceptance criteria and a feature branch from validated `main`. Open a linked draft PR, post substantive validation evidence, and wait for required checks and applicable approval before merging.
+Follow [AGENTS.md](AGENTS.md) and start with [project state](docs/PROJECT_STATE.md). Open one linked draft PR from validated `main`. Record local results and wait for required checks and applicable approval before merging.
 
-Keep code reviews reproducible. Include the exact commands and environment for each result. See the [experiment protocol](docs/EXPERIMENT_PROTOCOL.md) for physical runs.
+For physical runs, record the RTL and tool revisions, constraints, seed, commands, budgets and artifact hashes. Preserve failed attempts. Compare PPA only under compatible inputs and units, and keep verification gates independent. [Evidence contract](docs/EVIDENCE_CONTRACT.md)
 
-For macro and hierarchical submissions, identify the upstream configuration, retain the native view hashes, and state which timing and physical checks the evidence supports. Start with the [OpenTitan readiness guide](docs/OPENTITAN_READINESS.md).
-
-Follow the [documentation design system](docs/DESIGN_SYSTEM.md) for guides, command examples and figures. Run the documentation and provenance checks before opening a PR.
+Put commands and findings in the matching guide. Use descriptive links and image alt text, and cite the receipt for each measured figure. Run `pytest -q tests/test_documentation.py` before opening a PR.

@@ -40,7 +40,7 @@ The [example policy](../examples/verification/verification.toml) configures an e
 | `UNKNOWN` | An optional applicable check has no observation. |
 | `NOT_APPLICABLE` | A check is outside the run scope, such as a layout check for standalone RTL. |
 
-The matrix gives independent implementation, verification, physical feasibility, objective and acceptance verdicts. A mandatory failure takes precedence over gaps. Physical profiles require implementation evidence. A historical GDS and independent reopen demonstrate terminal output. Individual checkpoints require a controller record. Pad-ring integration is tracked in [Patch 09A](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/20).
+The matrix gives independent implementation, verification, physical feasibility, objective and acceptance verdicts. A mandatory failure takes precedence over gaps. Physical profiles require implementation evidence. A historical GDS and independent reopen demonstrate terminal output. Individual checkpoints require a controller record. Pad-ring integration is tracked in [Patch 09A](https://github.com/wellitsabhinav/eda-flow/issues/20).
 
 Each native verification or coverage dispatch creates an attempt and atomically advances `verification/latest.json`. An interrupted attempt cannot fall back to an older pass. Reports rehash inputs and outputs, validate the selected policy, check native tool executable identities and interpret the retained logs. Failed attempts stay in place. ORFS resume uses the controller's verified checkpoints. The matrix decision digest covers all fields except the digest itself.
 
@@ -50,11 +50,11 @@ The AES-specific Verilator profile records five bounded schedules and compares
 trusted known answers, protocol handshakes and edge traces. The Yosys partition
 proof applies to the key and IV `aes_reg_status` instances at depth 8 under a
 shared reset and abstract clock. Full peripheral equivalence and CDC qualification
-retain independent blocked gates. [Measured results](MILESTONE_12B_EVALUATION.md)
+retain independent blocked gates. [Measured results](tutorials/OPENTITAN_AES.md#interface-and-functional-qualification)
 
 MCP's `get_acceptance_summary` reads the full profile from an allowlisted schema 1 snapshot. It uses the read-only worker. The AI supervisor consumes recorded facts, while the deterministic evaluator owns acceptance.
 
-Use `verify RUN --profile PROFILE --render` to export `acceptance.json`, `acceptance.md` and PNGs. `artifacts gallery RUN` revalidates the matrix and figure provenance. See the [evaluation](VERIFICATION_EVALUATION.md) and [gallery](EXAMPLE_GALLERY.md).
+Use `verify RUN --profile PROFILE --render` to export `acceptance.json`, `acceptance.md` and PNGs. `artifacts gallery RUN` revalidates the matrix and figure provenance. See the [evaluation](#reproduce-an-rtl-regression) and [gallery](EXAMPLE_GALLERY.md).
 
 Larger designs require authoritative generated inputs, macro timing and physical views, clock-domain coverage, and proof correspondence at IP boundaries. See the [OpenSTA check definitions](https://github.com/The-OpenROAD-Project/OpenSTA/blob/master/search/Search.tcl) and the [Yosys command manual](https://yosyshq.readthedocs.io/_/downloads/yosys/en/0.33/pdf/).
 
@@ -114,3 +114,17 @@ Reproduce with a fresh run from `configs/gcd-sky130hd.toml` and a second run fro
 The [separate 2.60 ns GCD characterization](tutorials/GCD_WALKTHROUGH.md#passing-post-route-timing-at-260-ns)
 passed all strict post-route gates. Its changed clock target is a separate
 timing context from the 1.1 ns ECO comparison.
+
+## Reproduce an RTL regression
+
+Run with native Yosys and Icarus on Linux or WSL2. The checked-in XOR fixture compares an exhaustive simulation oracle and a separate combinational reference.
+
+~~~sh
+cp -R examples/verification experiments/logic-negative
+sed -i 's/a \^ b/a | b/' experiments/logic-negative/logic.sv
+eda-flow verify experiments/logic-negative --profile rtl-formal --markdown
+cp examples/verification/logic.sv experiments/logic-negative/logic.sv
+eda-flow resume experiments/logic-negative
+~~~
+
+The modified RTL elaborates and fails with `a=1 b=1 expected=0 observed=1` in Icarus and a matching Yosys SAT counterexample. Restoring XOR passes both checks while preserving the failed attempts. [Regression matrix and hashes](images/examples/verification-regression/acceptance.json)

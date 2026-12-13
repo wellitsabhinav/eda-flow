@@ -59,7 +59,7 @@ Paths in the checkpoint column are relative to `results/sky130hd/gcd/base/` insi
 | Detailed routing | OpenROAD creates signal wires and vias and checks router violations. | `5_route.odb`, `5_route.sdc` | Pin access, remaining router violations and route completion |
 | Finish | OpenROAD writes the final database, netlist and parasitics. OpenSTA measures final timing. KLayout streams and independently reopens the GDSII. | `6_final.odb`, `6_final.v`, `6_final.sdc`, `6_final.spef`, `6_final.gds` | Final timing reports, layer mapping and independent reopening log |
 
-Retain the attempt logs beside the design outputs. Stage diagnostics also use tool reports under `logs/sky130hd/gcd/base/` and `reports/sky130hd/gcd/base/`. A matching hash is required for the controller to treat a retained observation as verified. [Evidence contract](../EVIDENCE_CONTRACT.md) · [Physical timing diagnosis](../PHYSICAL_DIAGNOSIS.md)
+Retain the attempt logs beside the design outputs. Stage diagnostics also use tool reports under `logs/sky130hd/gcd/base/` and `reports/sky130hd/gcd/base/`. A matching hash is required for the controller to treat a retained observation as verified. [Evidence contract](../EVIDENCE_CONTRACT.md) · [Physical timing diagnosis](../TIMING_DIAGNOSIS.md#reference-setup-paths)
 
 ## Verify and diagnose
 
@@ -161,7 +161,7 @@ Create a private `.local` directory. Save this registry in `.local/manual-runs.t
 
 ~~~toml
 [roots]
-walkthrough = "/absolute/path/to/AUTONOMOUS-EDA/experiments"
+walkthrough = "/absolute/path/to/eda-flow/experiments"
 
 [experiments.gcd]
 root = "walkthrough"

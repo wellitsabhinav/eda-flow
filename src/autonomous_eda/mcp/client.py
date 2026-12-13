@@ -11,8 +11,7 @@ from .tools import TOOLS, Failure
 
 
 def local_client(config: Path, *, timeout: float = 25.0) -> Client:
-    # The operator starts this installed interpreter. Neither config nor an
-    # MCP response can change its executable, module, or command-line shape.
+    # Fix the executable, module and command shape at this trust boundary.
     return Client(
         StdioServerParameters(
             command=str(Path(sys.executable).absolute()),

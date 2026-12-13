@@ -165,7 +165,6 @@ def line_citations(report: DiagnosticReport, source: Source) -> tuple[int, int]:
 
 
 def modified_case(source: Source, target: Path, case: str) -> Source:
-    # Use the snapshot implementation to copy only approved ordinary files.
     from .mcp.snapshot import Snapshot
 
     snapshot = Snapshot(source, target)

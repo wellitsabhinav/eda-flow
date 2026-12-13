@@ -190,8 +190,7 @@ class Service:
 
 
 async def serve(registry: Registry) -> None:
-    # SDK diagnostics can contain peer-controlled data. The application emits
-    # its own fixed-field audit events.
+    # Suppress peer-controlled SDK diagnostics in favor of fixed-field audit events.
     logging.getLogger("mcp").setLevel(logging.CRITICAL + 1)
     service = Service(registry)
     server: Server[object] = Server(

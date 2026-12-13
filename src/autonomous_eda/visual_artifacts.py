@@ -660,7 +660,6 @@ def gallery(root: Path) -> dict[str, Any]:
     campaign_db = source.root / "campaign.sqlite3"
     approved: dict[str, str | None]
     if campaign_db.is_file():
-        # Regenerate from current records and rehash candidate artifacts.
         fresh = campaign_report(Campaign(source.root))
         report = source.root / "report.json"
         ordinary(report, directory=False)

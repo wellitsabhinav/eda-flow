@@ -66,9 +66,7 @@ def stamp(info: os.stat_result) -> tuple[int, ...]:
 
 @contextmanager
 def windows_file(path: Path, source: "Source") -> Iterator[BinaryIO]:
-    # Hold each parent open without delete sharing, and inspect each entry without
-    # following reparse points. Locking the parents prevents a rename or junction
-    # substitution between the check and the final open.
+    # Hold parents open without delete sharing to block rename or junction substitution.
     if sys.platform != "win32":
         raise OSError("Windows evidence reader is unavailable on this platform")
 
@@ -263,8 +261,7 @@ class Snapshot:
         lvs_object = None
         if self.copy("run.sqlite3"):
             self.reject_active_database()
-            # Read only the evidence inventory here. The controller interprets
-            # the run and measurements from the staged SQLite file below.
+            # Read the inventory first and leave interpretation to the controller.
             uri = (self.target / "run.sqlite3").as_uri() + "?mode=ro&immutable=1"
             with closing(sqlite3.connect(uri, uri=True)) as db:
                 db.execute("PRAGMA trusted_schema=OFF")

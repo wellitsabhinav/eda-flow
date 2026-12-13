@@ -1,32 +1,12 @@
 # Roadmap
 
-Use one reviewable PR from validated `main` at a time. Each milestone issue records its acceptance criteria and prerequisites. Promote deterministic code and evidence in dependency order.
+The [project state](PROJECT_STATE.md) records demonstrated results. Use one reviewable PR from validated `main` at a time, with an issue and measurable acceptance criteria.
 
-| Milestone issue | Acceptance | Depends on |
-| --- | --- | --- |
-| [01 Bootstrap #1](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/1) | Project packaging and lightweight CI published in [PR #2](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/pull/2). | Complete |
-| [02 Environment Doctor #3](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/3) | Offline probes published in [PR #13](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/pull/13). | Complete |
-| [03 Controller, evidence and provenance #4](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/4) | Ordered RTL manifests, fixed ORFS stages and recovery, and artifact-linked evidence published in [PR #14](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/pull/14). | Complete |
-| [04 Read-only MCP #5](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/5) | [Local stdio server and client](MCP.md) published in [PR #15](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/pull/15). | Complete |
-| [05 Offline knowledge and retrieval #6](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/6) | [Local retrieval](KNOWLEDGE.md) published in [PR #16](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/pull/16). | Complete |
-| [06 Gateway and supervisor #7](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/7) | [Resumable read-only diagnosis](AI_SUPERVISOR.md) with [observed local inference results](AI_EVALUATION.md). | 04, 05 |
-| [07 Timing and physical diagnosis #8](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/8) | [Offline path and stage diagnosis](TIMING_DIAGNOSIS.md) and [reference evaluation](DIAGNOSIS_EVALUATION.md) on the GCD and Ibex runs. | 03, 06 |
-| [08 Budgeted optimization #9](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/9) | [Bounded candidate execution](OPTIMIZATION.md), [measured PPA and feasibility](OPTIMIZATION_EVALUATION.md), and [verified visual examples](EXAMPLE_GALLERY.md). | 03, 06, 07 |
-| [09 Verification and acceptance #10](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/10) | [Evaluate configured RTL and physical checks](VERIFICATION_AND_ACCEPTANCE.md) with artifact-linked evidence. | 03, 08 |
-| [09A SKY130 pad-ring assembly #20](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/20) | [Verify ICeWall placement](IO_PAD_RING.md) and qualify chip-level gates when pad GDS and electrical views are available. | 09 |
-| [09D Technical manual and physical explorer #25](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/25) | Publish the [technical manual](../README.md) and [GCD walkthrough](tutorials/GCD_WALKTHROUGH.md) and validate the [physical workspace](PHYSICAL_WORKSPACE.md) with artifact-bound snapshots, an execution console and evidence-grounded diagnostics. | 09, 09A. Chip signoff is tracked in [09C #24](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/24). |
-| [10 Larger designs and OpenTitan prerequisites #11](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/11) | Demonstrate a medium-complexity design, then assess pinned native metadata, IP blocks, partition abstracts, and hard IP physical views before hierarchical experiments. | 09 |
-| [10A Hierarchical ingestion](tutorials/OPENTITAN_AES.md) | Resolve pinned FuseSoC EDAM, hash generation output, elaborate OpenTitan AES and publish structural readiness. | 09 |
-| [10B Intermediate physical pilot](tutorials/OPENTITAN_AES.md#attempt-the-sky130hd-core-flow) | Bind translated AES into the deterministic Sky130HD controller, preserve attempts and publish available physical checkpoints and gates. | 10A |
-| [10C Macro and partition readiness](OPENTITAN_READINESS.md) | Verify the available native DFFRAM views and inventory the pinned Earl Grey source and TopGen boundaries. | 10A, 10B |
-| [10D Studio 2.0](PHYSICAL_WORKSPACE.md) | Inspect genuine GCD and AES checkpoints in a responsive browser workspace, with timing paths, verification, execution events and traceable PNG exports. | 10B, 09D |
-| [10E Integration and evidence](MILESTONE_10_EVALUATION.md) | Verify a digest-bound native renderer correction, budgeted dispatch and the measured readiness and physical receipts. | 10A–10D |
-| [11 Telemetry and benchmark reporting #12](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/12) | Reproduce evidence-backed reports and expose structured run telemetry. | 03, 10 |
-| [11A Resource telemetry](RESOURCE_TELEMETRY.md) | Measure native stage resource peaks and preserve Docker disposition and recovery evidence. | 10E |
-| [11B Resource planning and AES retry](MILESTONE_11_EVALUATION.md#11b-aes-resource-preflight-and-native-launch) | Recheck pinned checkpoints, evaluate finite budgets, and retain the measured route attempt. | 11A |
-| [11C Core qualification](OPENTITAN_READINESS.md#independent-core-qualification) | Evaluate implementation, extraction, physical acceptance and design qualification independently. | 11B |
-| [11D Structured reporting and benchmarks](BENCHMARK_REPORTING.md) | Publish bounded read queries, controlled-comparison eligibility, retained candidates and reproducible evidence exports. | 11C |
-| [11E Studio and integration](MILESTONE_11_EVALUATION.md#11e-terminal-aes-result-and-integrated-evidence) | Verify the evidence-backed resource workspace and publish terminal AES disposition with reproducible figures. | 11D |
-| [12 AES qualification #41](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/41) | Reproduce native functional and translated-model checks, qualify interface timing sources, and expose verified receipts through CLI, MCP, and Studio. [Measured evaluation](MILESTONE_12_EVALUATION.md) | 11E, #40 |
-| [12B AES interface closure #43](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/43) | Trace integration timing and reset obligations, run multi-clock, sideload and error checks on both models, scope formal correspondence, and gate routing on measured admission. [Measured evaluation](MILESTONE_12B_EVALUATION.md) | 12, #11 |
-| [ECO and post-route acceptance #49](https://github.com/wellitsabhinav/eda-flow/issues/49) | Require independent post-route checks and verify a function-preserving physical ECO against a frozen baseline. [Native validation](VERIFICATION_AND_ACCEPTANCE.md#native-gcd-validation) | 09, 11C |
+| Area | Remaining evidence |
+| --- | --- |
+| GCD and Ibex timing | Resolve setup violations at the original targets. Compare alternatives under matched RTL, SDC, toolchain and budgets. Extend qualification to additional corners when views are available. [Timing diagnosis](TIMING_DIAGNOSIS.md) · [Optimization](OPTIMIZATION.md) |
+| OpenTitan AES | Establish production I/O timing budgets and clock/reset behavior, expand CDC and equivalence coverage, and admit a bounded route retry using measured host headroom. [Readiness](OPENTITAN_READINESS.md) · [AES walkthrough](tutorials/OPENTITAN_AES.md) |
+| Full-chip integration | Qualify pad and macro Liberty, LEF and GDS, then close supply connectivity, hierarchical timing and chip-level decks. [Chip signoff issue #24](https://github.com/wellitsabhinav/eda-flow/issues/24) |
+| Evaluation and presentation | Keep comparison reports, Studio and published figures tied to verified inputs and tool receipts. [Evidence contract](EVIDENCE_CONTRACT.md) · [Benchmark reporting](BENCHMARK_REPORTING.md) |
+
+The delivered foundations cover [controller evidence #4](https://github.com/wellitsabhinav/eda-flow/issues/4), [read-only MCP #5](https://github.com/wellitsabhinav/eda-flow/issues/5), [retrieval #6](https://github.com/wellitsabhinav/eda-flow/issues/6), [supervisor #7](https://github.com/wellitsabhinav/eda-flow/issues/7), [diagnosis #8](https://github.com/wellitsabhinav/eda-flow/issues/8), [optimization #9](https://github.com/wellitsabhinav/eda-flow/issues/9), [acceptance #10](https://github.com/wellitsabhinav/eda-flow/issues/10) and [post-route and ECO checks #49](https://github.com/wellitsabhinav/eda-flow/issues/49).

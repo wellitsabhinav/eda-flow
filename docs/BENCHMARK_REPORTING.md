@@ -10,9 +10,9 @@ receipts tied to the current layout or extracted timing inputs. Their exit dispo
 describe the tool execution. The qualification query evaluates the physical gates.
 
 ```bash
-autonomous-eda report experiments/m11b-aes-route-01 --structured
-autonomous-eda resources history experiments/m11b-aes-route-01 --limit 8 --samples 120
-autonomous-eda report experiments/m11b-aes-route-01 \
+eda-flow report experiments/m11b-aes-route-01 --structured
+eda-flow resources history experiments/m11b-aes-route-01 --limit 8 --samples 120
+eda-flow report experiments/m11b-aes-route-01 \
   --artifact results/sky130hd/opentitan_aes/base/5_1_grt.odb
 ```
 
@@ -24,13 +24,13 @@ units and source. Log and receipt SHA-256 values identify the retained evidence.
 ## Reproduce the benchmark
 
 ```bash
-autonomous-eda benchmark build experiments/m11-benchmark \
+eda-flow benchmark build experiments/m11-benchmark \
   --case 'GCD baseline=experiments/gcd-manual-20261114' \
   --case 'GCD recovered=experiments/m10-gcd-recovery' \
   --case 'AES 10B=experiments/m10-aes-physical-01' \
   --case 'AES 11B=experiments/m11b-aes-route-01' \
   --campaign experiments/optimization-gcd-m8
-autonomous-eda benchmark figures experiments/m11-benchmark
+eda-flow benchmark figures experiments/m11-benchmark
 ```
 
 The export contains versioned JSON, Markdown, attempt and run CSV tables, and PNGs in

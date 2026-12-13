@@ -362,7 +362,6 @@ def export(
         timing_names = {item.stage: item.timing for item in STAGE_REPORTS}
         for stage, basename in CHECKPOINTS:
             artifact_stage = "finish" if stage == "gds" else stage
-            # The run inventory records which checkpoint belongs to each attempt.
             records = [
                 (name, artifact)
                 for name, artifact in experiment["artifacts"].items()
