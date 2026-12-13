@@ -160,7 +160,7 @@ def verify_run(
             "attempt": attempt,
             "receipts": {},
         }
-        # Invalidate old results before a new dispatch. The old attempt stays available.
+        # Invalidate the selected result before dispatch.
         atomic(root / LATEST, index)
         if cancelled():
             raise KeyboardInterrupt

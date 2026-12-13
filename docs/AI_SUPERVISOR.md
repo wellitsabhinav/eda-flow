@@ -1,19 +1,14 @@
 # Read-only AI supervisor
 
-`autonomous-eda ai` reads approved experiments and records its own workflow in a separate SQLite database. It uses the same bounded evidence reader as MCP. Observe mode works with the base Python install and takes no model credentials. Explain mode uses an explicitly configured provider. Replay displays historical output and the accepted selection without contacting a model.
+The supervisor reads an approved [experiment registry](MCP.md#local-setup) and keeps its workflow in a separate SQLite journal. Observe and deterministic diagnosis use base Python. A model selects from supplied interpretations, hypotheses and measurements. Gate outcomes, numbers and citations come from verified artifacts.
 
 ## Configure and run
 
-Save a local policy file, for example `.local/ai.toml`. `experiments` points to an existing [MCP-style experiment allowlist](MCP.md), which authorizes only the listed IDs. Relative policy paths are interpreted from the policy file's directory.
+Save `.local/ai.toml` next to the registry. Paths in the policy resolve relative to the policy file.
 
-```toml
-experiments = "mcp-reference.toml"
+~~~toml
+experiments = "runs.toml"
 hosted_enabled = false
-
-[knowledge]
-index = "rag-benchmark/final.sqlite3"
-sources = "rag-benchmark/sources.toml"
-context_chars = 1800
 
 [model]
 adapter = "local"
@@ -27,33 +22,32 @@ max_attempts = 2
 token_budget = 32768
 output_tokens = 256
 cost_budget_microdollars = 0
-```
+~~~
 
-Omit `[knowledge]` for deterministic observation and structured facts without retrieval. Omit `[model]` to disable inference. `[routes.setup]`, `[routes.path]`, `[routes.verification]`, `[routes.equivalence]` and `[routes.documentation]` accept the same fields as `[model]`. The classified task selects a route. Use a journal outside the registered runs with a private parent directory and restricted access.
+Omit `[model]` for model-free operation. Optional `[knowledge]` uses an index, source registry and context limit. Per-task `[routes.*]` use the same fields as `[model]`. [Knowledge configuration](KNOWLEDGE.md)
 
-```sh
-autonomous-eda ai --config .local/ai.toml --journal .local/ai.sqlite3 status
-autonomous-eda ai --config .local/ai.toml --journal .local/ai.sqlite3 observe --experiment gcd
-autonomous-eda ai --config .local/ai.toml --journal .local/ai.sqlite3 --json diagnose --experiment ibex --check setup
-autonomous-eda ai --config .local/ai.toml --journal .local/ai.sqlite3 --json explain --experiment gcd --request-id gcd-review --question 'Why did my GCD implementation fail?'
-autonomous-eda ai --config .local/ai.toml --journal .local/ai.sqlite3 inspect gcd-review
-autonomous-eda ai --config .local/ai.toml --journal .local/ai.sqlite3 replay gcd-review
-autonomous-eda ai --config .local/ai.toml --journal .local/ai.sqlite3 resume gcd-review
-autonomous-eda ai --config .local/ai.toml --journal .local/ai.sqlite3 cancel gcd-review
-```
+~~~sh
+eda-flow ai --config .local/ai.toml --journal .local/ai.sqlite3 observe --experiment gcd
+eda-flow ai --config .local/ai.toml --journal .local/ai.sqlite3 --json diagnose --experiment ibex --check setup
+eda-flow ai --config .local/ai.toml --journal .local/ai.sqlite3 explain \
+  --experiment gcd --request-id gcd-review --question 'Why did GCD fail setup?'
+eda-flow ai --config .local/ai.toml --journal .local/ai.sqlite3 replay gcd-review
+~~~
 
-Pass `--json` before the action. Repeat `--filter KEY=VALUE` to constrain retrieval. Design, platform, corner and run filters must match the selected experiment. The supported questions cover setup results, timing paths, independent verification, equivalence, and exact pinned ORFS option names. Classification uses deterministic terms. A retrieval miss, changed artifact, missing required fact, or unrelated request can result in abstention. A filtered path must cite a current report whose bytes match the selected run's recorded hash. The supervisor checks the cited line slice and parses its fields again. A trusted option reference must match the recorded ORFS revision when available.
+Place `--json` before the action. Repeat `--filter KEY=VALUE` to constrain retrieval to the experiment's design, platform, corner or run. The supported questions cover timing, verification, equivalence and pinned ORFS options. Missing evidence or an unrelated request can end in abstention. The `diagnose` action exposes the complete deterministic report at `observation.diagnosis`. [Timing diagnosis](TIMING_DIAGNOSIS.md)
+
+## Providers and budgets
+
+- `disabled` retains observation. `mock` returns fixture selections.
+- `local` connects directly to an existing server on numeric loopback at `/v1/chat/completions`. The measured setup used llama.cpp `b12361` and a CPU Qwen2.5-0.5B-Instruct Q4_K_M model. [Server schema](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
+- `openai` uses the fixed Responses API endpoint with `store=false`. Set `hosted_enabled = true`, provide `OPENAI_API_KEY` in the environment, and use `--consent-hosted` for each authorized explanation or diagnosis. Configure input and output rates and a nonzero cost budget. [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create)
+
+Time, attempts, output tokens, response bytes and estimated cost are bounded. The gateway reserves request and output capacity before dispatch, then settles against reported token usage. Hosted timeout or an uncertain interrupted hosted response ends without a retry. Keep credentials out of policy text, questions and source material, and protect the journal as private engineering data.
 
 ## Workflow state and recovery
 
-The `diagnose` action reads the [deterministic diagnosis](TIMING_DIAGNOSIS.md) and exposes the full report in `observation.diagnosis`. An optional `[routes.diagnose]` selects a provider. Without a model, the workflow records the deterministic result. A model can select only supplied interpretations, hypotheses and measurements. It receives a bounded set of facts and options, with optional revision-matched retrieval citations. Malformed, missing or ambiguous final path evidence prevents model dispatch. Current resume revalidates the evidence and replay displays the historical result. See the [evaluation](DIAGNOSIS_EVALUATION.md).
+A journal binds request, policy, evidence and output digests to a request ID. Identical requests deduplicate. Use `inspect` for state, `replay` for saved output, `resume` to revalidate current evidence, and `cancel` to stop a late selection from committing. After abrupt interruption, wait for the owner lease to expire before resuming. Changed evidence withdraws the current result while retaining historical replay. A new request ID starts a new workflow.
 
-The journal schema is version 1. The normal inference path is `CREATED` → `VALIDATING` → `COLLECTING_EVIDENCE` → `RETRIEVING_CONTEXT` → `CHECKING_SUFFICIENCY` → `SELECTING_MODEL` → `GENERATING_EXPLANATION` → `VALIDATING_OUTPUT` → `COMPLETED`. Other terminal states are `INSUFFICIENT_EVIDENCE`, `FAILED`, and `CANCELLED`. A workflow records the input digest, scope policy digest, deadline, token and cost budgets, adapter, context and snapshot digests, attempt metadata, output digest, and transition IDs.
+## Validation
 
-Use the same `--request-id` with identical inputs to deduplicate a request. A different request with the same ID is rejected. A transaction and renewable owner lease coordinate concurrent invocations. Ctrl+C releases the lease. After abrupt process exit, resume once the lease expires. A selection committed before interruption is reused after fresh evidence validation. An interrupted local dispatch can consume another reserved attempt. An interrupted hosted dispatch with an unknown outcome fails closed. Cancellation prevents a late result from entering the journal. It cannot retract an HTTP request already dispatched. Keep the original policy and authorized roots available to inspect or replay a workflow.
-
-Replay shows the stored result marked historical. Resume and duplicate invocation revalidate completed results against current evidence. If the digest differs, the historical result remains in the journal and the current response reports `stale_evidence` with no output. Use a new request ID to create a diagnosis from the current evidence.
-
-## Explanation contract
-
-Schema 1 returns an observation, cited facts, an optional selected interpretation, hypotheses, missing information, suggested measurements, uncertainty, limitations and provider metadata. `MEASURED` facts come from verified artifacts. `DOCUMENTED` facts quote approved references. Interpretations are labeled `INFERRED`, possible causes `HYPOTHESIS`, and unresolved gaps `UNKNOWN`. Gate states and numeric values always come from the deterministic reader. Reports and questions are untrusted data. The workflow has no command or mutation interface for experiments, and the nine existing MCP tools keep their original schemas.
+Mock and live loopback both completed four answerable reference queries with 19 supported facts and abstained on both negative cases. Local inference took 0.844–4.796 s on those requests. A separate diagnosis evaluation preserved the deterministic measurements and abstained before dispatch on malformed, ambiguous and missing report cases. Hosted behavior was exercised with fixtures. [Recorded supervisor evaluation](https://github.com/wellitsabhinav/eda-flow/blob/e18b0b8d9e1531c6a44a4bb2bbac8f8ae771180c/docs/AI_EVALUATION.md)

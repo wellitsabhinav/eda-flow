@@ -47,23 +47,15 @@ jobs:
       - run: mypy
       - run: pytest -q
   bootstrap:
-    name: Bootstrap documentation
+    name: Documentation entry points
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-      - name: Check bootstrap files
+      - name: Check documentation entry points
         run: |
-          for path in README.md AGENTS.md CONTRIBUTING.md docs/{ARCHITECTURE,ROADMAP,CHANGELOG,EXPERIMENT_PROTOCOL,PROJECT_STATE,DECISIONS,MCP,KNOWLEDGE,RAG_ARCHITECTURE,RAG_BENCHMARK}.md docs/adr/0002-read-only-mcp.md .github/PULL_REQUEST_TEMPLATE.md; do
-            test -s "$path" || exit 1
-          done
-          for path in docs/{AI_SUPERVISOR,MODEL_GATEWAY,AI_EVALUATION}.md docs/adr/0003-model-gateway-supervisor.md; do
-            test -s "$path" || exit 1
-          done
-          for path in docs/{TIMING_DIAGNOSIS,PHYSICAL_DIAGNOSIS,DIAGNOSIS_SCHEMA,DIAGNOSIS_EVALUATION}.md; do
-            test -s "$path" || exit 1
-          done
-          for path in docs/{OPTIMIZATION,OPTIMIZATION_POLICY,OPTIMIZATION_SCHEMA,OPTIMIZATION_EVALUATION,EXAMPLE_GALLERY,DESIGN_SYSTEM}.md; do
-            test -s "$path" || exit 1
+          for path in README.md AGENTS.md CONTRIBUTING.md .github/PULL_REQUEST_TEMPLATE.md \
+            docs/{ARCHITECTURE,CLI_REFERENCE,EVIDENCE_CONTRACT,PROJECT_STATE,ROADMAP}.md; do
+            test -s "$path" || { echo "Missing $path"; exit 1; }
           done

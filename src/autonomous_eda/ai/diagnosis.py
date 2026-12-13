@@ -119,8 +119,7 @@ def build_diagnosis(
         for option in (*interpretations, *hypotheses, *next_measurements)
         for ref in option["evidence"]
     }
-    # Keep the entire structured report in the journal. Prompts only carry
-    # bounded facts and options, so untrusted report rows never enter inference.
+    # Journal the full report and send only bounded facts and choices.
     return Context(
         "diagnose",
         question,

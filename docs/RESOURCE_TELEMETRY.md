@@ -61,7 +61,7 @@ PYTHONPATH=src AEDA_NATIVE_RESOURCE_TEST=1 python -m pytest -q tests/test_resour
 The optional tests use a cached pinned image, with a 48 MiB memory cap and zero
 additional swap per disposable container. Tests exercise a bounded 96 MiB allocation,
 an explicit exit 137, a stage timeout and SIGTERM/SIGKILL controller interruption.
-The [milestone evaluation](MILESTONE_11_EVALUATION.md) records the measured host and
+The [milestone evaluation](#measured-recovery-and-admission) records the measured host and
 physical outcomes.
 
 ## Plan a bounded retry
@@ -97,11 +97,15 @@ and attempt limits. The deadline starts when the isolated run is prepared. A fur
 dispatch beyond the trial limits requires a fresh `resources retry` preflight.
 
 ```bash
-autonomous-eda resources plan experiments/m11b-aes-route-01 \
+eda-flow resources plan experiments/m11b-aes-route-01 \
   --memory-mib 3240 --stage-seconds 2700 --wall-seconds 3700 \
   --artifact-mib 2048 --margin 0.08 --policy bounded-trial
 ```
 
 This command checks the lower edge measured for the AES trial. See the
-[follow-up evaluation](MILESTONE_11_EVALUATION.md#follow-up-retry-limits-and-verification-resource-evidence)
+[follow-up evaluation](#measured-recovery-and-admission)
 for the observed host limit and restored GCD control.
+
+## Measured recovery and admission
+
+An isolated GCD run recovered from a five-second route timeout at 768 MiB and completed at 1,024 MiB. A separate AES attempt timed out at 1,000 s with Docker OOM false and 3,091,898,368 B peak cgroup memory. The subsequent 3,000 MiB retry had Docker-confirmed OOM after 2,255.853 s. The 8% reserve left 3,122 MiB for an exploratory 3,240 MiB retry, so admission remained blocked. [Changed-cap GCD receipt](evidence/resource-telemetry/gcd-changed-cap-retry.json) · [AES timeout receipt](evidence/opentitan-aes/bounded-route.json) · [AES admission](evidence/opentitan-aes/m12b/resources.json)

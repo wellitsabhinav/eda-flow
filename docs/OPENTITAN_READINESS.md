@@ -16,7 +16,7 @@ The [AES walkthrough](tutorials/OPENTITAN_AES.md#readiness-and-remaining-gates) 
 
 ## Independent core qualification
 
-`autonomous-eda readiness qualification RUN` evaluates implementation, physical
+`eda-flow readiness qualification RUN` evaluates implementation, physical
 acceptance and design qualification separately. The implementation result checks
 completed route and retained final OpenDB, netlist, SDC, SPEF and GDS. Physical
 acceptance also requires extracted timing, evaluated coverage, router and platform
@@ -28,27 +28,16 @@ and SPEF. Level 4 adds the full interface timing contract, peripheral DV and
 translated-RTL equivalence. The existing Levels 5–6 describe hierarchical and full-chip
 qualification. An incomplete route blocks downstream verification.
 
-The Milestone 12 AES receipt adds independent cipher-core, peripheral,
-structural and differential evidence. The blocked formal and timing obligations
-remain visible alongside the physical result in CLI, Studio, and MCP.
-[Milestone 12 evaluation](MILESTONE_12_EVALUATION.md)
-
-Milestone 12B verifies the generated Earl Grey AES clock and reset nets. Both
-clock ports connect to `clk_main_aes`. Primary and EDN use the same reset net,
-and the shadow registers use the corresponding shadow reset. Source-bound edge traces cover independently
-driven clocks, sideload and alert/error behavior. The documented CDC and full
-interface timing blockers remain. [Milestone 12B evaluation](MILESTONE_12B_EVALUATION.md)
-
-The isolated AES SDC treats `clk_i` and `clk_edn_i` as one experimental 8.5 ns
-clock. The block has `rst_ni`, `rst_shadowed_ni` and `rst_edn_ni` reset inputs.
-Its isolated constraint evidence does not qualify EDN clock relationships, reset and
-CDC assumptions, clock uncertainty or port delay constraints for TL-UL, key manager,
-alerts and EDN traffic. The independent OpenSTA coverage probe reports the checks
-it actually evaluated against the pinned final SDC and SPEF. [Milestone evaluation](MILESTONE_11_EVALUATION.md)
+The generated Earl Grey integration connects both AES clock inputs to
+`clk_main_aes` and shares the primary and EDN reset. Shadow registers use a
+separate reset. The isolated 8.5 ns STA measured coverage gaps for the block
+interface. Full timing budgets for TL-UL, key manager, alerts and EDN,
+reset and CDC qualification, and extracted STA remain open.
+[Functional and interface evidence](tutorials/OPENTITAN_AES.md#interface-and-functional-qualification)
 
 ### Reproduce the source and partition inventory
 
-Use the native Linux checkout and FuseSoC environment from the [AES tutorial](tutorials/OPENTITAN_AES.md#reproduce-the-ordered-manifest). The ASIC synthesis setup generates EDAM metadata. Read the normalized metadata with AUTONOMOUS-EDA on Linux or Windows.
+Use the Linux checkout and FuseSoC environment from the [AES tutorial](tutorials/OPENTITAN_AES.md#reproduce-the-ordered-manifest). The ASIC synthesis setup generates EDAM. EDA Flow reads the normalized export on Linux or Windows.
 
 ~~~bash
 python -m pip install hjson==3.1.0
@@ -94,7 +83,7 @@ docker run --rm --pull=never --network=none --user "$(id -u):$(id -g)" \
   gzip -cd sky130hd/chameleon/gds/DFFRAM_4K.gds.gz >/work/DFFRAM_4K.gds
 '
 cp docs/evidence/earlgrey/dffram.toml "$out/"
-autonomous-eda readiness macro "$out/dffram.toml" experiments/dffram-readback
+eda-flow readiness macro "$out/dffram.toml" experiments/dffram-readback
 ~~~
 
 The macro reader runs on Linux or WSL2. It stages ordinary manifest-relative inputs, retains native logs and hashes, and emits a report even when a required view is missing. Liberty files can be inventoried. A qualified corner and electrical consistency need a separate timing and LVS evaluation.

@@ -1,20 +1,8 @@
-## Objective and linked issue
+## Change and issue
 
-## Implementation and decisions
+## Validation
 
-## Acceptance criteria
+- [ ] Relevant tests and native evidence are recorded.
+- [ ] Docs, links and figure provenance are current.
 
-- [ ] Relevant tests and tool runs completed
-- [ ] Evidence and limitations recorded
-- [ ] Project state updated
-- [ ] Documentation links, image alt text and figure provenance checked where applicable
-
-## Validation and evidence
-
-Record commands, actual outcomes, versions, and links to reports.
-
-## Physical results
-
-Record design revision, platform, constraints, and comparable baseline/candidate measurements when applicable.
-
-## Blockers and next task
+## Limits or pending checks

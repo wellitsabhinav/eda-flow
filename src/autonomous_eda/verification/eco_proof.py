@@ -30,8 +30,7 @@ COMBINATIONAL = {
     for name in ("BUF", "NOT", "AND", "OR", "NAND", "NOR", "XOR", "XNOR", "MUX", "ANDNOT", "ORNOT")
 }
 STORAGE = re.compile(r"\$_DFF_[PN](?:[PN][01])?_")
-# The pinned Liberty importer gives each flattened storage cell its physical
-# instance prefix and an auto-generated suffix. Only the prefix is stable.
+# Match the physical instance prefix, which stays stable across Liberty imports.
 INSTANCE = re.compile(r"\$flatten\\(.+)\.\$auto\$liberty\.cc:\d+:create_ff\$\d+")
 LABELS = ("baseline", "candidate")
 STEPS = ("models", "prove")
@@ -118,8 +117,7 @@ def prepare_miter(work: Path, top: str) -> int:
         for number, instance in enumerate(sorted(cells)):
             name, _ = cells[instance]
             cell = model["cells"].pop(name)
-            # Compare D, clock and any asynchronous reset for every matched
-            # register, with the two Q values replaced by one shared SAT input.
+            # Feed both Q ports from one SAT input and compare D, clock and reset.
             for pin, bits in sorted(cell["connections"].items()):
                 port = f"aeda_state_{number}_{pin}"
                 if port in model["netnames"] or port in model["ports"]:

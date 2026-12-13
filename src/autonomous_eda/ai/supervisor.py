@@ -446,8 +446,7 @@ class Supervisor:
             if not retryable:
                 current, _ = self.journal.inspect(workflow.id)
                 if context.task == "diagnose":
-                    # This provider failure can still return deterministic findings.
-                    # Verify them again before attaching output to the current result.
+                    # Revalidate deterministic findings before returning them on provider failure.
                     try:
                         fresh = self.context(current)
                     except (OSError, ValueError, sqlite3.Error, KeyError, TypeError):

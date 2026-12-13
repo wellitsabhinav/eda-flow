@@ -39,6 +39,7 @@ def test_markdown_structure_links_and_images() -> None:
     paths = [ROOT / name for name in ("README.md", "AGENTS.md", "CONTRIBUTING.md")]
     paths.extend(sorted((ROOT / "docs").rglob("*.md")))
     paths.extend(sorted((ROOT / ".github").rglob("*.md")))
+    anchors = {path: heading_anchors(path) for path in paths}
     for path in paths:
         titles = 0
         previous = 0 if ".github" not in path.parts else 1
@@ -67,6 +68,10 @@ def test_markdown_structure_links_and_images() -> None:
                 destination = (path.parent / unquote(url.path)).resolve() if url.path else path
                 assert destination.is_relative_to(ROOT), f"{location}: link escapes repository"
                 assert destination.exists(), f"{location}: missing {target}"
+                if url.fragment and destination in anchors:
+                    assert unquote(url.fragment) in anchors[destination], (
+                        f"{location}: missing heading {target}"
+                    )
         if ".github" not in path.parts:
             assert titles == 1, f"{path}: expected one H1"
 
@@ -109,28 +114,26 @@ def parse_cli_example(parser: argparse.ArgumentParser, command: str) -> list[str
     return tokens
 
 
-def test_manual_covers_public_cli_and_example_syntax() -> None:
+def test_reference_covers_public_cli_and_example_syntax() -> None:
     parser = build_parser()
     public = parser_actions(parser)
     reference = (ROOT / "docs/CLI_REFERENCE.md").read_text(encoding="utf-8")
-    documented = set(re.findall(r"^\| `([\w-]+)` \|", reference, re.M))
-    assert documented == public.keys()
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    cli = readme.split("\n## CLI reference\n", 1)[1].split("\n## ", 1)[0]
-    examples = re.findall(r"^\| `([a-z][\w-]*)` \| `([^`]+)`<br>", cli, re.M)
+    examples = re.findall(r"^\| `([a-z][\w-]*)` \| `([^`]+)` \|", reference, re.M)
     assert {family for family, _ in examples} == public.keys()
     for family, command in examples:
         assert parse_cli_example(parser, command)[0] == family
 
-    for name in ("README.md", "docs/tutorials/GCD_WALKTHROUGH.md", "docs/PHYSICAL_WORKSPACE.md"):
-        manual = (ROOT / name).read_text(encoding="utf-8").replace("\\\n", " ")
+    guides = sorted((ROOT / "docs").glob("*.md"))
+    guides.extend(sorted((ROOT / "docs/tutorials").glob("*.md")))
+    for path in [ROOT / "README.md", *guides]:
+        manual = path.read_text(encoding="utf-8").replace("\\\n", " ")
         for line in manual.splitlines():
             launcher, _, example = line.partition(" ")
             if launcher in {"eda-flow", "autonomous-eda"} and example:
                 parse_cli_example(parser, example)
 
 
-def test_readme_budget_and_report_flags_match_parser_scopes() -> None:
+def test_reference_budget_and_report_flags_match_parser_scopes() -> None:
     flags: dict[str, set[str]] = {}
 
     def collect(group: argparse.ArgumentParser, path: str = "") -> None:
@@ -155,7 +158,7 @@ def test_readme_budget_and_report_flags_match_parser_scopes() -> None:
         "--engineering": {"report"},
     }
     assert {flag: flags[flag] for flag in scopes} == scopes
-    lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    lines = (ROOT / "docs/CLI_REFERENCE.md").read_text(encoding="utf-8").splitlines()
     for flag, commands in scopes.items():
         row = next(line for line in lines if line.startswith(f"| `{flag}`"))
         assert set(re.findall(r"`([^`]+)`", row.split("|")[2])) == commands
@@ -180,30 +183,18 @@ def heading_anchors(path: Path) -> list[str]:
     return headings
 
 
-def test_readme_navigation_covers_all_sections() -> None:
-    readme = ROOT / "README.md"
-    lines = [line for _, line in markdown_lines(readme)]
-    anchors = [github_anchor(line[3:]) for line in lines if line.startswith("## ")]
-    toc = lines[lines.index("**Contents**") + 1 : lines.index("## Installation and quickstart")]
-    navigation = [
-        target[1:]
-        for line in toc
-        if line.startswith("- [")
+def test_readme_links_to_the_entry_points() -> None:
+    linked_paths = {
+        urlsplit(target).path
+        for _, line in markdown_lines(ROOT / "README.md")
         for _, _, target in LINK.findall(line)
-        if target.startswith("#")
-    ]
-    assert navigation == anchors
-    for path in [readme, *(ROOT / "docs").rglob("*.md")]:
-        for number, line in markdown_lines(path):
-            for _, _, target in LINK.findall(line):
-                url = urlsplit(target)
-                if url.scheme or url.netloc or not url.fragment:
-                    continue
-                destination = (path.parent / unquote(url.path)).resolve() if url.path else path
-                if path == readme or destination == readme:
-                    assert unquote(url.fragment) in heading_anchors(destination), (
-                        f"{path.relative_to(ROOT)}:{number}: {target}"
-                    )
+    }
+    assert {
+        "docs/CLI_REFERENCE.md",
+        "docs/PROJECT_STATE.md",
+        "docs/VERIFICATION_AND_ACCEPTANCE.md",
+        "docs/tutorials/GCD_WALKTHROUGH.md",
+    } <= linked_paths
 
 
 def test_readme_fences_and_tables() -> None:
@@ -275,14 +266,15 @@ def test_readme_figure_captions_bind_published_hashes() -> None:
                 digest = record["image_sha256"]
             assert sha256(image) == digest, image
 
+
+def test_published_gcd_figures_match_their_receipts() -> None:
     stages = ROOT / "docs/images/gcd-stage-snapshots"
-    assert {
-        stages / f"{stage}.png"
-        for stage in ("floorplan", "place", "cts", "grt", "route", "finish", "gds")
-    } <= seen
+    stage_receipt = json.loads((stages / "provenance.json").read_bytes())["stages"]
+    for stage in ("floorplan", "place", "cts", "grt", "route", "finish", "gds"):
+        assert sha256(stages / f"{stage}.png") == stage_receipt[stage]["png_sha256"]
     synthesis = ROOT / "docs/images/readme"
-    assert synthesis / "gcd-synthesis.png" in seen
     record = json.loads((synthesis / "provenance.json").read_bytes())
+    assert sha256(synthesis / "gcd-synthesis.png") == record["image_sha256"]
     source = synthesis / record["source_file"]
     receipt = json.loads((ROOT / "docs/evidence/gcd-walkthrough/receipt.json").read_bytes())
     assert record["run_id"] == receipt["run_id"]

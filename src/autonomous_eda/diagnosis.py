@@ -441,8 +441,7 @@ def stage_paths(
                     )
                 )
             continue
-        # The -unconstrained section repeats timed paths. The compact reg-to-reg
-        # summary also duplicates the full table when present.
+        # The unconstrained and compact sections can repeat timed paths.
         if parsed.check_type != evidence.result.check_type or parsed.section == "-unconstrained":
             continue
         if parsed.corner and stage.corner and parsed.corner != stage.corner:
@@ -492,8 +491,7 @@ def path_key(path: TimingPath) -> tuple[str, ...] | None:
     pins = [row for row in path.launch if row.kind in {"pin", "port"}]
     if not pins or not pins[-1].transition:
         return None
-    # Edge separation is part of the timing relationship. The constrained pins
-    # and receiving transition must also agree before a path is compared.
+    # Compare the same endpoint check and clock-edge separation.
     launch_pins = [
         row for row in pins if row.name == start.name or row.name.rpartition("/")[0] == start.name
     ]

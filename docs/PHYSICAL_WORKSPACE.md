@@ -47,7 +47,7 @@ eda-flow run configs/ibex-sky130hd.toml experiments/ibex-workspace
 eda-flow artifacts snapshots experiments/ibex-workspace experiments/ibex-snapshots
 ~~~
 
-For the [ICeWall placement example](IO_PAD_RING.md), use the current attempt from **io-latest.json** in both the run ID and checkpoint path. Search for a pad, corner or spacer and inspect its master and connected nets. The retained placement example has four pads, four corners and 156 spacers. Patch 09C full-chip power and signoff are tracked in [issue #24](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/24).
+For the [ICeWall placement example](IO_PAD_RING.md), use the current attempt from **io-latest.json** in both the run ID and checkpoint path. Search for a pad, corner or spacer and inspect its master and connected nets. The retained placement example has four pads, four corners and 156 spacers. Patch 09C full-chip power and signoff are tracked in [issue #24](https://github.com/wellitsabhinav/eda-flow/issues/24).
 
 ~~~sh
 eda-flow artifacts snapshots experiments/icewall experiments/icewall-snapshots --checkpoint pad-ring io-attempts/ATTEMPT_ID/placement.odb --run-id ATTEMPT_ID --top io_demo
@@ -76,7 +76,7 @@ Review the proposed correction and use its exact **approval_digest** to record a
 eda-flow artifacts triage-approve experiments/teardown-diagnostic --digest APPROVAL_DIGEST
 ~~~
 
-Optional **--local-model** and **--local-endpoint** use a configured loopback Chat Completions model. The model can prioritize existing findings by ID. The classifier rejects unsupported IDs and retains the deterministic findings. See [model gateway](MODEL_GATEWAY.md) for local runtime setup.
+Optional **--local-model** and **--local-endpoint** use a configured loopback Chat Completions model. The model can prioritize existing findings by ID. The classifier rejects unsupported IDs and retains the deterministic findings. See [model gateway](AI_SUPERVISOR.md#providers-and-budgets) for local runtime setup.
 
 ### Review and replay an isolated renderer action
 

@@ -39,9 +39,9 @@ Each directory must contain a controller `run.sqlite3` and its recorded inputs a
 
 | Command | Behavior |
 | --- | --- |
-| `autonomous-eda mcp serve --config mcp.toml` | Start the stdio server for a client to launch. |
-| `autonomous-eda mcp inspect --config mcp.toml` | Launch a local server and print negotiated capabilities and tool schemas as JSON. |
-| `autonomous-eda mcp smoke --config mcp.toml gcd` | Launch a local server and print two JSON lines with the GCD run summary and timing. |
+| `eda-flow mcp serve --config mcp.toml` | Start the stdio server. |
+| `eda-flow mcp inspect --config mcp.toml` | Print negotiated capabilities and tool schemas. |
+| `eda-flow mcp smoke --config mcp.toml gcd` | Print the GCD run summary and timing. |
 
 The bundled client starts the installed Python interpreter with a fixed module and argument list. Its SDK session applies read deadlines and closes the child when the context exits. Programmatic clients can use the same entry point.
 
@@ -63,7 +63,7 @@ async def main():
 asyncio.run(main())
 ```
 
-For a host with Codex-style MCP configuration, use the absolute executable path of the Python environment where the extra is installed. The official Python SDK client was exercised over subprocess stdio. Host-specific integration has yet to be exercised.
+For hosts that use `[mcp_servers]`, set the absolute path to the Python executable with the MCP extra installed. The official SDK client was validated over subprocess stdio.
 
 ```toml
 [mcp_servers.autonomous_eda]
@@ -99,7 +99,7 @@ Successful calls return structured objects with a JSON text representation for o
 - Stderr carries audit events with fixed tool names and outcomes. The tool responses omit raw diagnostics, command lines, host paths, root paths, report text, and RTL contents. For private projects, register only the specific completed runs that the host may see. The host controls any subsequent handling of returned metadata.
 - The transport is local stdio and the only advertised MCP capability is tools. The fixed allowlist covers recorded design and evidence inspection. Future execution tools require a separate authorization and execution policy. This milestone includes no network listener or EDA invocation.
 
-See the [SDK compatibility decision](adr/0002-read-only-mcp.md) for supported protocol revisions.
+See the [SDK compatibility decision](ARCHITECTURE.md#read-access-and-approved-changes) for supported protocol revisions.
 
 ## Validation
 

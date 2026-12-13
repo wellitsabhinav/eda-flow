@@ -4,7 +4,7 @@ The [IO placement report](IO_PAD_RING.md) binds the plan digest, library views, 
 
 The [verification matrix](VERIFICATION_AND_ACCEPTANCE.md) has its own schema version. It references original experiment evidence and carries policy, run and attempt identities, tool receipts, current hashes, and separate verdicts. Historical experiment JSON remains valid under the existing schema 1 decoder.
 
-`autonomous_eda.evidence` exposes `get_experiment(directory)`, `import_reference(directory, index)`, `compare_experiments(baseline, candidate)`, and canonical JSON encoding and decoding. `autonomous-eda report DIRECTORY` emits the same evidence fields. These operations use the standard library and can read a completed run without an EDA backend or API key.
+`autonomous_eda.evidence` exposes `get_experiment(directory)`, `import_reference(directory, index)`, `compare_experiments(baseline, candidate)`, and canonical JSON encoding and decoding. `eda-flow report DIRECTORY` emits the same fields. These are standard-library operations for reading completed runs.
 
 ## Experiment schema 1
 
@@ -54,8 +54,8 @@ Controlled comparisons require matching design, input identities, constraints, s
 ## Local reference evidence
 
 ```sh
-autonomous-eda experiments import-reference experiments/controller-gcd docs/evidence/gcd-sky130hd-index.json
-autonomous-eda experiments import-reference experiments/upstream-ibex docs/evidence/ibex-sky130hd-index.json
+eda-flow experiments import-reference experiments/controller-gcd docs/evidence/gcd-sky130hd-index.json
+eda-flow experiments import-reference experiments/upstream-ibex docs/evidence/ibex-sky130hd-index.json
 ```
 
 The indexes preserve SHA-256 receipts for recorded local files. The command is read-only. An optional copy of a trusted index named `reference.json` in an external run directory makes the observation discoverable by `report` and `experiments list`. Historical imports have no controller attempts. They do not infer tool execution or equivalence from a final report. Missing or modified report files withdraw dependent measurements and gate claims.

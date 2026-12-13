@@ -4,8 +4,8 @@ Install the package with Python 3.11 or newer and inspect the environment that w
 
 ```sh
 python -m pip install -e .
-autonomous-eda doctor
-autonomous-eda doctor --json --engine docker --workspace /path/to/existing/run/directory
+eda-flow doctor
+eda-flow doctor --json --engine docker --workspace /path/to/existing/run/directory
 ```
 
 On Windows, Doctor checks registered WSL distributions from the host. Run it again inside the target WSL2 distribution to check its distribution, kernel and Linux Docker or Podman engine. The `--workspace` path defaults to the current directory. `--platform` defaults to `sky130hd` and can select `nangate45`. `--orfs-root` optionally checks a local ORFS checkout for required files and the expected Git revision.
@@ -28,7 +28,7 @@ ruff check .
 ruff format --check .
 python -m mypy
 python -m pytest -q
-autonomous-eda --version
+eda-flow --version
 python -m autonomous_eda doctor --help
 ```
 

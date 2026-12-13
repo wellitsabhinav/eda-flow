@@ -15,7 +15,7 @@ The ORFS alternatives are present in the [pinned flow's Sky130HD design director
 
 ## Reproduce the ordered manifest
 
-Run from the AUTONOMOUS-EDA checkout on Linux or WSL2. Use a Linux filesystem for the upstream clone so Git preserves symlinks. Use Python 3.12 and a fresh virtual environment.
+Run from the EDA Flow checkout on Linux or WSL2. Use a Linux filesystem for the upstream clone so Git preserves symlinks. Use Python 3.12 and a fresh virtual environment.
 
 ~~~bash
 repo=$(pwd -P)
@@ -88,12 +88,12 @@ Use the [pinned physical manifest](../../configs/opentitan-aes-sky130hd.toml). T
 The block SDC applies Earl Grey's 10 ns main target multiplied by its 0.85 overconstraint factor to both clock ports. The ports retain independent physical nets. The experiment uses the stock Sky130HD typical library, 35% starting utilization, two cores and a 3,000 MiB container memory limit. The IO delays and cross-block, reset and supply constraints remain integration inputs. [Clock target](https://github.com/lowRISC/opentitan/blob/b2d662157db2802bde0e40dfc96fd0316042d116/hw/top_earlgrey/syn/chip_earlgrey_asic.sdc) · [Clock factor](https://github.com/lowRISC/opentitan/blob/b2d662157db2802bde0e40dfc96fd0316042d116/hw/top_earlgrey/syn/ot.sdc_setup.tcl)
 
 ~~~bash
-autonomous-eda run configs/opentitan-aes-sky130hd.toml experiments/aes-physical \
+eda-flow run configs/opentitan-aes-sky130hd.toml experiments/aes-physical \
   --translated-rtl "$root/aes-translated.v" --memory-mib 3000 \
   --wall-clock-seconds 1800 --max-artifact-mib 4096
-autonomous-eda report experiments/aes-physical
-autonomous-eda report experiments/aes-physical --engineering
-autonomous-eda verify experiments/aes-physical --profile physical --coverage --decks
+eda-flow report experiments/aes-physical
+eda-flow report experiments/aes-physical --engineering
+eda-flow verify experiments/aes-physical --profile physical --coverage --decks
 ~~~
 
 The example wall-clock and artifact budgets are operator limits. The controller preserves elapsed stage time, native logs and interrupted attempts, and permits resuming with a new invocation budget. The sampled artifact limit counts logical bytes in the run tree and can be exceeded between samples. Container memory is enforced by Docker. A hard kill with no direct memory evidence remains a possible memory-exhaustion event.
@@ -112,12 +112,7 @@ Detailed routing expired at its 900-second limit with exit 124. The last native 
 
 ## Run the upstream cipher-core testbench
 
-Milestone 12 adds a bounded runner for this target and a TL-UL testbench for the
-peripheral. The independent models compare observed cycles under the same reset,
-clock, and entropy stimulus. Run the timing contract and native regressions using
-the [Milestone 12 commands](../MILESTONE_12_EVALUATION.md#reproduce).
-
-The upstream pre-DV testbench exercised the masked DOM cipher core with reseeding and encrypt/decrypt round trips. Verilator 5.020 reported 3,297 simulated cycles, two successful oracle messages and exit 0. The build took 79.82 s and the simulation took 0.73 s. This covers the isolated cipher core. The peripheral DV suite, translated RTL equivalence and mapped functional verification remain open. [Native verification receipt](../evidence/earlgrey/aes-cipher-core-dv.json) · [Pinned testbench](https://github.com/lowRISC/opentitan/tree/b2d662157db2802bde0e40dfc96fd0316042d116/hw/ip/aes/pre_dv/aes_cipher_core_tb)
+The upstream pre-DV testbench exercised the masked DOM cipher core through reseeding and encrypt/decrypt round trips. Verilator 5.020 reported 3,297 simulated cycles, two successful oracle messages and exit 0. The build took 79.82 s and simulation took 0.73 s. [Native verification receipt](../evidence/earlgrey/aes-cipher-core-dv.json) · [Pinned testbench](https://github.com/lowRISC/opentitan/tree/b2d662157db2802bde0e40dfc96fd0316042d116/hw/ip/aes/pre_dv/aes_cipher_core_tb)
 
 From the tutorial's Linux environment, prepare the native fileset. Download and extract the Ubuntu 24.04 packages into the isolated tool directory. Check the package digests against the receipt.
 
@@ -142,3 +137,26 @@ docker run --rm --pull=never --network=none --cpus 2 --memory 2900m \
     ./Vaes_cipher_core_tb
   '
 ~~~
+
+## Interface and functional qualification
+
+Use the native `design.toml`, normalized EDAM and TopGen export from the pinned upstream build, with an isolated copy of the physical controller run. The [historical preparation commands](https://github.com/wellitsabhinav/eda-flow/blob/e18b0b8d9e1531c6a44a4bb2bbac8f8ae771180c/docs/MILESTONE_12_EVALUATION.md#reproduce) pin the simulator packages and show how to resolve all paths.
+
+~~~sh
+evidence=docs/evidence/opentitan-aes
+work=$(mktemp -d)
+eda-flow readiness aes-contract "$run" --source-manifest "$source_manifest" \
+  --edam "$edam" --resolved "$evidence/resolved.json" --inspection "$evidence/inspect.json" \
+  --topgen "$topgen" --upstream "$upstream" --native-output "$work/sta" >"$work/contract.json"
+eda-flow readiness aes-peripheral "$run" --source-manifest "$source_manifest" \
+  --edam "$edam" --resolved "$evidence/resolved.json" --inspection "$evidence/inspect.json" \
+  --testbench examples/opentitan-aes/peripheral_tb.sv --multi-clock --seed 41 \
+  --timeout 270 --output "$work/peripheral" >"$work/peripheral.json"
+eda-flow readiness aes-record "$run" --contract "$work/contract.json" \
+  --core "$evidence/qualification/cipher-core.json" --peripheral "$work/peripheral.json" \
+  >"$work/aes-qualification.json"
+~~~
+
+Place `aes-qualification.json` under `verification/` in the matching run copy. Read it with `readiness qualification`, the MCP `get_aes_qualification` tool, or Studio Resources. [Readback receipt](../evidence/opentitan-aes/m12b/readback.json)
+
+Five native scenarios passed on original SystemVerilog and the Yosys-elaborated sv2v translation. Both models matched across 14 ports and 11,414 core and EDN edges. The scenarios exercised multiple clock profiles, sideload, alert and integrity error paths. A separate depth-eight SAT proof covered key and IV `aes_reg_status`. OpenSTA verified the 8.5 ns context and reported missing I/O coverage. Production interface budgets, CDC, full sequential equivalence and final physical acceptance remain blocked at Level 2. [Bound qualification receipt](../evidence/opentitan-aes/m12b/aes-qualification.json) · [Full commands and diagnostic timing case](https://github.com/wellitsabhinav/eda-flow/blob/e18b0b8d9e1531c6a44a4bb2bbac8f8ae771180c/docs/MILESTONE_12B_EVALUATION.md#reproduce)

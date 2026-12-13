@@ -1,27 +1,42 @@
-# Budgeted physical-design optimization
+# Budgeted physical optimization
 
-The optimizer proposes and executes isolated changes through the existing seven-stage ORFS controller. It reuses valid checkpoints after interruption, runs the independent DRC and LVS targets, and evaluates the resulting evidence. The physical profile requires setup and hold to pass at the original clock. Full acceptance includes the additional schema 1 gates.
+The campaign evaluates isolated candidates through the pinned ORFS controller. Its typed `CORE_UTILIZATION` control accepts integers from 20 to 65. GCD uses 38 by default. Ibex has a 50% reference and is available for planning and retained-evidence comparison. Physical candidate dispatch is qualified for GCD.
 
-Install the base package on Linux or WSL2 for execution. The pinned image must already be cached. Use the [reference-index preparation steps](TIMING_DIAGNOSIS.md) to create a local GCD baseline copy. Keep its original evidence separate from the campaign directory.
+## Run a campaign
+
+Use Linux or WSL2 with the cached image and a [verified GCD baseline copy](TIMING_DIAGNOSIS.md#reproduce-the-reference-runs).
 
 ~~~sh
-autonomous-eda optimize plan experiments/gcd-search \
+eda-flow optimize plan experiments/gcd-search \
   --baseline .local/diagnosis-reference/gcd --utilization 30 46 24 34 42 52 \
-  --strategy paired --max-candidates 4 --seconds 3600 --candidate-seconds 900 \
-  --memory-mib 1200 --model qwen2.5-0.5b \
-  --endpoint http://127.0.0.1:18117/v1/chat/completions
-autonomous-eda optimize approve experiments/gcd-search --digest PLAN_DIGEST
-autonomous-eda optimize run experiments/gcd-search
-autonomous-eda optimize report experiments/gcd-search --json
-autonomous-eda optimize frontier experiments/gcd-search --profile physical
-autonomous-eda artifacts render experiments/gcd-search --all
-autonomous-eda artifacts gallery experiments/gcd-search
+  --strategy grid --max-candidates 4 --seconds 3600 --candidate-seconds 900 \
+  --memory-mib 1200
+eda-flow optimize approve experiments/gcd-search --digest PLAN_DIGEST
+eda-flow optimize run experiments/gcd-search --no-render
+eda-flow optimize report experiments/gcd-search --json
+eda-flow optimize frontier experiments/gcd-search --profile physical
 ~~~
 
-The plan lists candidate settings and their digest before approval. Review the design, objectives, verification profile and resource limits. `status`, `compare` and `frontier` read the campaign database. `resume` continues the existing reservation. `cancel` records revocation and stops active execution at the next budget poll. A stopped campaign exports `report.json` and `report.md`. Rendering adds the PNGs and their manifests. The campaign database records Linux canonical paths, so inspect a WSL-created campaign from the same WSL mount.
+`grid` uses the supplied order. `random` shuffles with the recorded seed. `guided` uses a local model and `paired` starts with grid candidates. A rejected selection falls back to the next legal value. Inspect the plan and constraints before approving. Use `resume` to continue a reservation, `cancel` to revoke it, and `compare` to inspect measured deltas. Read a WSL journal from the mount recorded by the campaign.
 
-With the `visuals` extra installed, `optimize run` and `resume` export campaign and run PNGs after execution. Use `--no-render` to defer that work. For standalone controller runs, use `verify RUN --render` after implementation or run the artifact renderer separately.
+## Approval and acceptance
 
-`grid` visits the supplied values in order. `random` shuffles that same finite set with `--seed`. `guided` asks a local model to choose among remaining legal values. `paired` runs the first half as a grid and uses guided selection for the remaining reservations. A disabled or rejected model response uses the next legal grid value and records the fallback. Proposal effects and resource estimates remain predictions. The evaluator reads measured outcomes from the controller and verification artifacts.
+Approval binds the full plan, baseline digest, root and budgets for up to 24 hours. The plan permits up to four reservations, one active implementation, 900 s per candidate and 3,600 s per campaign. Each candidate uses a fresh run directory and can reuse its own verified checkpoints. The controller checks pinned collateral and keeps the original synthesis SDC. A campaign model uses loopback with zero paid cost.
 
-Ibex uses its own 8 ns constraints and baseline utilization of 50%. It supports planning, validation and retained-evidence comparison. Execution approval is limited to GCD in this release. See the [policy](OPTIMIZATION_POLICY.md), [schema](OPTIMIZATION_SCHEMA.md), [evaluation](OPTIMIZATION_EVALUATION.md) and [example gallery](EXAMPLE_GALLERY.md).
+The physical profile requires verified inputs, completed checkpoints, synthesis, GDS generation and reopening, setup, hold, router checks, DRC and LVS. Full acceptance requires the remaining schema 1 gates. Only comparable candidates with passing gates and measured objectives enter a feasible frontier. Use [strict post-route verification](VERIFICATION_AND_ACCEPTANCE.md#strict-post-route-checks) for independent extraction and timing replay.
+
+The schema 1 report contains the plan, approval, typed candidate changes, recorded stage and gate outcomes, metric deltas, events, budget consumption and stop reason. Missing metrics are null. Timing deltas are signed differences in ns. Image manifests bind the run or campaign, source and PNG hashes, and renderer settings. [Evidence contract](EVIDENCE_CONTRACT.md) · [Gallery](EXAMPLE_GALLERY.md)
+
+## Bounded GCD campaign
+
+All four candidates ran at the original 1.1 ns Sky130HD typical clock. Each passed hold, router checks, DRC, LVS and GDS reopening. The campaign stopped at its candidate limit with both feasibility frontiers empty.
+
+| Core utilization | Setup worst slack | Hold worst slack | Cell area |
+| --- | ---: | ---: | ---: |
+| 38% reference | −1.20488 ns | +0.429847 ns | 4,414.23 µm² |
+| 30% grid | −1.17831 ns | +0.431021 ns | 4,463.03 µm² |
+| 46% grid | −1.33046 ns | +0.453976 ns | 4,309.13 µm² |
+| 24% fallback | −1.20969 ns | +0.432164 ns | 4,239.07 µm² |
+| 42% local model | −1.22107 ns | +0.421083 ns | 4,376.70 µm² |
+
+The 42% selection took 11.36 s with 1,300 input and nine output tokens. This was a single guided observation. See the [campaign figures and receipts](EXAMPLE_GALLERY.md#optimization) and [full historical comparison](https://github.com/wellitsabhinav/eda-flow/blob/e18b0b8d9e1531c6a44a4bb2bbac8f8ae771180c/docs/OPTIMIZATION_EVALUATION.md).

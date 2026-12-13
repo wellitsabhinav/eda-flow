@@ -1,6 +1,6 @@
 # Offline engineering knowledge
 
-`autonomous-eda knowledge` indexes explicitly registered local sources. Keyword search uses the standard library and requires SQLite with FTS5. Semantic and hybrid search use an optional local CPU model. All modes return cited excerpts, metadata, and integrity states.
+`eda-flow knowledge` indexes approved local sources. Keyword search uses SQLite FTS5. Semantic and hybrid search use an optional local CPU model. All modes return cited excerpts, metadata and integrity states.
 
 ## Register sources
 
@@ -8,8 +8,8 @@ Create an operator-owned TOML file. Paths under `[roots]` must be absolute, cano
 
 ```toml
 [roots]
-docs = "C:/eda/autonomous-eda/docs"
-archive = "C:/eda/autonomous-eda/.local/mcp-reference"
+docs = "C:/eda/eda-flow/docs"
+archive = "C:/eda/eda-flow/.local/mcp-reference"
 
 [sources.contract]
 root = "docs"
@@ -59,23 +59,31 @@ Inference uses attention-mask mean pooling, a 256-token limit, and 384-dimension
 Pass `--index`, `--config`, `--model-dir`, and `--json` before the subcommand. The parent directory of `--index` must already exist. Use `--model-dir` for updates to a vector index and for semantic or hybrid search. Keyword search can open either kind of index without the model.
 
 ```sh
-autonomous-eda knowledge --index .local/knowledge.sqlite3 --config .local/sources.toml --model-dir .local/rag-model ingest
-autonomous-eda knowledge --index .local/knowledge.sqlite3 status --verify
-autonomous-eda knowledge --index .local/knowledge.sqlite3 --config .local/sources.toml inspect gcd
-autonomous-eda knowledge --index .local/knowledge.sqlite3 --config .local/sources.toml --json search 'GCD setup slack' --filter design=gcd --filter fact=setup_worst_slack_ns --filter trust=verified_measured
-autonomous-eda knowledge --index .local/knowledge.sqlite3 --config .local/sources.toml --model-dir .local/rag-model search 'When do signals miss their clock deadline?' --mode hybrid --top-k 5 --budget 8000
-autonomous-eda knowledge --index .local/knowledge.sqlite3 --config .local/sources.toml --model-dir .local/rag-model reindex
-autonomous-eda knowledge --index .local/knowledge.sqlite3 delete paths
+eda-flow knowledge --index .local/knowledge.sqlite3 --config .local/sources.toml --model-dir .local/rag-model ingest
+eda-flow knowledge --index .local/knowledge.sqlite3 status --verify
+eda-flow knowledge --index .local/knowledge.sqlite3 --config .local/sources.toml inspect gcd
+eda-flow knowledge --index .local/knowledge.sqlite3 --config .local/sources.toml --json search 'GCD setup slack' --filter design=gcd --filter fact=setup_worst_slack_ns --filter trust=verified_measured
+eda-flow knowledge --index .local/knowledge.sqlite3 --config .local/sources.toml --model-dir .local/rag-model search 'When do signals miss their clock deadline?' --mode hybrid --top-k 5 --budget 8000
+eda-flow knowledge --index .local/knowledge.sqlite3 --config .local/sources.toml --model-dir .local/rag-model reindex
+eda-flow knowledge --index .local/knowledge.sqlite3 delete paths
 ```
 
 `ingest SOURCE` indexes one approved entry. `reindex` reconciles with the current registry and removes missing sources. To revoke an experiment, remove it from the registry. `delete SOURCE` removes the indexed content and vector rows immediately. Remove the corresponding registration to keep later ingestion from adding it again.
 
 Available filters are `source`, `kind`, `trust`, `fact`, `design`, `platform`, `run_id`, `stage`, `corner`, `tool_version`, `tool_revision`, `check`, `severity`, and `diagnostic`. Repeat `--filter` for an AND across distinct fields. The `check` filter targets explicit setup or hold paths. The `fact` filter targets structured evidence fields and gates.
 
-Use `reindex --rebuild` to refresh all entries atomically or switch embedding models. For an older or unsupported schema, rebuild into a new database and replace the old file after verifying the replacement. `inspect` reports stale and missing citation counts without returning stale text. See the [architecture](RAG_ARCHITECTURE.md) and [benchmark](RAG_BENCHMARK.md) for ranking and evaluation details.
+Use `reindex --rebuild` to refresh all entries atomically or switch embedding models. For an older or unsupported schema, rebuild into a new database and replace the old file after verifying the replacement. `inspect` reports stale and missing citation counts without returning stale text. See the [architecture](#index-and-retrieval) and [benchmark](#benchmark) for ranking and evaluation details.
 
 ## Protect local data
 
 Place the registry and database in an operator-controlled directory with restricted filesystem permissions. POSIX databases are created with mode `0600`. Windows uses the directory ACL. Index pages, FTS segments, and backups may retain sensitive text, so deleting a source is an index operation. For sanitization, rebuild a clean database and dispose of superseded copies under local retention policy.
 
 Ingest only documents cleared for local indexing. The reader rejects hidden paths, traversal, filesystem links, oversized sources, binary text inputs, and recognized credentials. Credential detection is heuristic. Review source content before registration, including private design information embedded in logs. Retrieval treats excerpts as data, including shell commands and prompt-like text. There are no remote inference calls.
+
+## Index and retrieval
+
+The rebuildable SQLite index uses FTS5 with heading weight 2 and excerpt weight 1, exact cosine on normalized local vectors, or reciprocal rank fusion. Registration, source and artifact digests are checked again before returning hits. Metadata filters apply before scoring. Excerpts have inclusive one-based line ranges or schema record locators, and retrieved text retains its trust label.
+
+## Benchmark
+
+The six-source corpus combined the GCD and Ibex archives, the GCD finish timing report and global-route log, pinned ORFS variables, and the evidence contract. Twelve fixed judgments cover nine answerable and three negative queries. With 371 chunks and 384-dimensional MiniLM vectors, all three modes achieved 0.889 recall at 10, 91.7% judged-evidence coverage and 100% valid citations. They abstained on both filtered gaps and returned irrelevant text on the unfiltered negative query. Editing a native report removed the relevant verified hits. [Judgments](evidence/rag-benchmark.json) · [Exact corpus and measurements](https://github.com/wellitsabhinav/eda-flow/blob/e18b0b8d9e1531c6a44a4bb2bbac8f8ae771180c/docs/RAG_BENCHMARK.md)
